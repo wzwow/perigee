@@ -41,7 +41,7 @@ What may be published, and the deployment notes: `docs/PUBLISHING.md`. Policy te
 
 
 ## Pages
-`#/` overview · `#/scanner` sortable table · `#/cot` positioning · `#/macro` heatmap, momentum index, carry, spreads · `#/economy` US labour/growth/inflation history · `#/sentiment` put/call, VIX, GPR, option walls · `#/evidence` score vs forward returns (in-sample) · `#/method`. See docs/PARITY.md for the feature list and what is unavailable and why.
+`#/` overview · `#/scanner` sortable table · `#/cot` positioning · `#/macro` heatmap, momentum index, carry, spreads · `#/economy` US labour/growth/inflation history · `#/sentiment` put/call, VIX, GPR, option walls · `#/calendar` economic calendar (this week + next, SGT) · `#/evidence` score vs forward returns (in-sample) · `#/method`. See docs/PARITY.md for the feature list and what is unavailable and why.
 
 ## QA
 `python qa/qa.py http://localhost:8765 [--mobile]` clicks every control and visits every route; `python qa/qa_features.py <url> [--mobile]` checks sort/filter/tabs/downloads. Both run against the live site too.

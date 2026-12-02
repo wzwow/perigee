@@ -179,3 +179,52 @@ def export_tuning():
     if "groups" not in r:
         raise ValueError("tuning_results.json malformed")
     return r
+
+
+# ------------------------------------------------------------ economic calendar
+import re as _re
+
+# Events that move gold (US). (label, regex on event name). First match wins.
+GOLD_RULES = [
+    ("CPI", _re.compile(r"\bCPI\b", _re.I)),
+    ("PCE", _re.compile(r"\bPCE\b", _re.I)),
+    ("Jobs report (NFP)", _re.compile(r"^(Nonfarm Payrolls|Private Nonfarm Payrolls|Unemployment Rate|Average Hourly Earnings m/m)$", _re.I)),
+    ("FOMC", _re.compile(r"\bFOMC\b|^Fed Interest Rate Decision$", _re.I)),
+    ("Fed speaker", _re.compile(r"^Fed (Chair|Governor|Vice Chair|President|Vice Chair for Supervision|Chairman)\b.*\b(Speech|Speaks|Testifies|Testimony|Remarks)\b", _re.I)),
+    ("US GDP", _re.compile(r"^GDP (q/q|Annualized|Price Index)|^GDP q/q", _re.I)),
+]
+RANK = {"high": 3, "medium": 2, "low": 1, "none": 0}
+
+
+def gold_tag(ev):
+    """Label for US events that matter for gold, else None. Rule-based on the provider's own event name; nothing inferred."""
+    if ev.get("countryCode") != "US":
+        return None
+    n = ev.get("name") or ""
+    if _re.search(r"Auction|Core CPI n\.s\.a|Expectations|Sentiment", n, _re.I) and not _re.search(r"\bCPI\b|\bPCE\b", n):
+        return None
+    for label, rx in GOLD_RULES:
+        if rx.search(n):
+            return label
+    return None
+
+
+def export_calendar():
+    r = J("calendar/calendar_biquote.json")
+    evs = []
+    for e in r.get("values", []):
+        d = {k: e.get(k) for k in ("time", "timeMode", "period", "countryCode", "currency", "name", "importance", "type", "sector",
+                                   "unit", "multiplier", "digits", "actual", "forecast", "previous", "revisedPrevious")}
+        g = gold_tag(e)
+        if g:
+            d["gold"] = g
+        evs.append(d)
+    return {
+        "meta": {"series_id": r["series_id"], "source_name": r["source_name"], "source_url": r["source_url"], "terms_url": r.get("terms_url"),
+                 "source_asof": r.get("source_asof"), "fetched_at": r["fetched_at"], "status": r["status"], "error": r.get("error"),
+                 "terms_risk": False, "credit": "Calendar data by biquote.io"},
+        "window_from": r.get("window_from"), "window_to": r.get("window_to"), "truncated": r.get("truncated", False),
+        "currencies": ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "NZD", "CHF"],
+        "forecast_notice": "Forecasts are unverified: the provider doesn't state where they come from.",
+        "events": evs,
+    }

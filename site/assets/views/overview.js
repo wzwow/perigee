@@ -1,6 +1,7 @@
 import { load } from "../data.js";
 import { esc, fmtDate, num, sgn, cls, moon, dbar, biasChip, biasClass, COMP, COMP_SHORT, CLASS, ageDays } from "../ui.js";
 import { sparkline } from "../charts.js";
+import { goldWidget } from "../calfmt.js";
 
 const MAJORS = ["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD"];
 const GROUPS = [
@@ -10,7 +11,7 @@ const GROUPS = [
 const state = { group: "all", sort: "abs" };
 
 export async function render(main, _arg, { scores: sc }) {
-  const [hist, macro, sent, man] = await Promise.all([load("score_history").catch(() => null), load("macro"), load("sentiment"), load("manifest").catch(() => [])]);
+  const [hist, macro, sent, man, cal] = await Promise.all([load("score_history").catch(() => null), load("macro"), load("sentiment"), load("manifest").catch(() => []), load("calendar").catch(() => null)]);
   const bad = man.filter((m) => (m.status === "error" || m.status === "missing") && !/aaii/i.test(m.series_id));
   const RY = macro.spreads?.DFII10, USDX = macro.spreads?.DTWEXBGS, GPR = sent.gpr;
   const A = sc.assets, gold = A.XAUUSD;
@@ -47,6 +48,7 @@ export async function render(main, _arg, { scores: sc }) {
       <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px" aria-label="Gold drivers right now">
         ${[RY && ["10Y real yield", num(RY.latest, 2) + "%", RY.latest_date, "FRED"], USDX && ["Broad USD index", num(USDX.latest, 1), USDX.latest_date, "FRED"], GPR && ["Geopolitical risk (30d)", num(GPR.latest_ma30, 0), GPR.latest_date, "GPR"]].filter(Boolean).map(([k, v, d, s]) => `<div class="card flat" style="padding:10px 12px"><span class="tag">${k}</span><div class="score-md" style="font-size:1.7rem">${v}</div><div class="small muted">${fmtDate(d)} · ${s}</div></div>`).join("")}</div>
       ${goldSpark ? `<div style="margin-top:8px"><div class="legend-note">Gold score, last ~12 months (reconstructed history; zero line dotted)</div>${goldSpark}</div>` : ""}
+      <div style="margin-top:12px">${goldWidget(cal)}</div>
       <p style="margin:12px 0 0;display:flex;gap:16px;flex-wrap:wrap;align-items:center"><a class="linkbtn" href="#/asset/XAUUSD">Full gold breakdown, drivers &amp; history →</a><span class="small muted">*futures front-month, not spot — see Method</span></p>
     </article>
 

@@ -26,6 +26,6 @@ and code are its own; nothing is copied. "Done" means a working feature built on
 | Market spreads | Macro page: 10Y-2Y, 10Y-3M, real yield, breakeven, credit OAS (latest + percentile), dollar | Done | |
 | Carry trade scanner | Policy-rate carry table, sortable | Done | Policy-rate gaps (2Y yields are free for the US only) |
 | Geopolitical risk tracker | GPR daily 30-day average with percentile | Done | Caldara-Iacoviello |
-| Economic calendar | Explicit "Not available" panel | Missing | Forecast/previous/actual feeds are paid or login-only |
+| Economic calendar | `#/calendar` (this week + next, SGT with local time, 8 scored currencies), gold events highlighted, next gold-moving US events on Overview and the gold page | Done (with caveat) | Free keyless feed (biquote.io); forecasts are unverified (provider does not state their origin) and say so; two-week window only; refreshes with each build, not live |
 | Learning material / tooltips | "How this is scored" on every component, Glossary on Method, chart tooltips | Done | |
 | Evidence that scores mean something | `#/evidence`: forward-return table by score bucket, per market | Extra | In-sample vs out-of-sample (2024+) and weight-tuning results labelled; the result is weak and says so (method v1.1, `docs/SCORING.md` §9) |

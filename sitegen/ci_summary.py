@@ -8,7 +8,7 @@ man = json.loads((Path(__file__).resolve().parent.parent / "data" / "_manifest.j
 
 def group(sid):
     for p, g in (("cot_", "CFTC COT"), ("aaii", "AAII"), ("cboe_", "Cboe put/call + VIX"), ("policy_", "BIS policy rates"), ("gpr_", "GPR"),
-                 ("price_", "Yahoo prices"), ("options_", "Yahoo options"), ("fred_", "FRED"), ("eurostat_", "Eurostat"), ("ons_", "ONS")):
+                 ("price_", "Yahoo prices"), ("options_", "Yahoo options"), ("fred_", "FRED"), ("eurostat_", "Eurostat"), ("ons_", "ONS"), ("calendar_", "Economic calendar (biquote)")):
         if sid.startswith(p):
             return g
     return "other"

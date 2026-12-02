@@ -6,6 +6,7 @@ Publishing policy (what the static site is allowed to contain):
   * ICE BofA credit spreads (FRED) ................ latest value + percentile only (licence)
   * Cboe put/call, VIX (Cboe) ..................... latest values + derived percentile history only; VIX chart uses FRED VIXCLS
   * Yahoo prices & options ........................ NEVER raw: only derived metrics (distance from moving averages, option 'walls' = top-OI strikes)
+  * Economic calendar (biquote.io) ................ rolling two-week window only (this + next Singapore week), no archive; terms forbid redistributing the raw feed
   * AAII, anything in data/restricted ............. NOT published (not even derived history)
 """
 from __future__ import annotations
@@ -327,6 +328,7 @@ SOURCES = [
     {"name": "OECD SDMX API", "url": "https://sdmx.oecd.org/", "cadence": "Monthly / quarterly", "key": "No", "use": "JP, CA, AU, NZ, CH jobs, inflation, growth", "publish": "Published (OECD terms: free reuse with attribution)"},
     {"name": "Eurostat", "url": "https://ec.europa.eu/eurostat", "cadence": "Monthly / quarterly", "key": "No", "use": "Euro area, DE/FR/IT macro", "publish": "Published (CC BY 4.0)"},
     {"name": "UK Office for National Statistics", "url": "https://www.ons.gov.uk/", "cadence": "Monthly / quarterly", "key": "No", "use": "UK macro", "publish": "Published (OGL v3)"},
+    {"name": "biquote.io economic calendar", "url": "https://biquote.io/calendar/", "cadence": "Each build (weekdays ~4x/day)", "key": "No", "use": "Calendar view, gold event list", "publish": "Rolling two-week window only; terms: https://biquote.io/terms. Forecasts are unverified (provider does not state their origin)"},
     {"name": "Caldara-Iacoviello Geopolitical Risk index", "url": "https://www.matteoiacoviello.com/gpr.htm", "cadence": "Daily / monthly", "key": "No", "use": "Gold sentiment, GPR chart", "publish": "Published with citation"},
     {"name": "Cboe put/call ratios & market statistics", "url": "https://www.cboe.com/us/options/market_statistics/daily/", "cadence": "Daily", "key": "No", "use": "Index sentiment", "publish": "Derived percentiles + latest values only"},
     {"name": "Yahoo Finance (unofficial chart/options endpoints)", "url": "https://finance.yahoo.com/", "cadence": "Daily", "key": "No (unofficial)", "use": "Trend scores; option walls", "publish": "Derived only (no raw prices; walls = top strikes)"},
@@ -349,6 +351,7 @@ def main():
     sizes["sentiment"] = write("sentiment.json", export_sentiment())
     from . import extras
     sizes["economy"] = write("economy.json", safe(extras.export_economy, default={"series": {}, "missing": [], "unavailable": True}, what="economy"))
+    sizes["calendar"] = write("calendar.json", safe(extras.export_calendar, default={"events": [], "unavailable": True, "currencies": [], "forecast_notice": "Forecasts are unverified: the provider doesn't state where they come from.", "meta": {"status": "missing", "error": "calendar source unavailable", "source_url": "https://biquote.io/calendar/", "credit": "Calendar data by biquote.io", "source_name": "biquote.io economic calendar"}}, what="calendar"))
     sizes["tuning"] = write("tuning.json", safe(extras.export_tuning, default={"unavailable": True}, what="tuning"))
     sizes["backtest"] = write("backtest.json", safe(extras.export_backtest, default={"unavailable": True}, what="evidence"))
     sizes["manifest"] = write("manifest.json", export_manifest())

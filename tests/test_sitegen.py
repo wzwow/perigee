@@ -112,6 +112,22 @@ class SiteDataPolicy(unittest.TestCase):
                 if cell[k]["status"] != "missing":
                     self.assertTrue(cell[k]["src"] and cell[k]["asof"], (c, k))
 
+    def test_calendar_is_a_short_window_and_labelled(self):
+        import datetime as dt
+        c = self.files.get("calendar")
+        self.assertIsNotNone(c)
+        self.assertIn("Forecasts are unverified", c["forecast_notice"])
+        self.assertIn("biquote", c["meta"]["credit"])
+        self.assertTrue(c["meta"]["source_url"].startswith("https://"))
+        if c["events"]:
+            a = dt.datetime.fromisoformat(c["window_from"].replace("Z", "+00:00"))
+            b = dt.datetime.fromisoformat(c["window_to"].replace("Z", "+00:00"))
+            self.assertLessEqual((b - a).days, 14)                  # terms: no archive / bulk feed, only the rolling two weeks
+            for e in c["events"]:
+                self.assertTrue(a.isoformat().replace("+00:00", "Z") <= e["time"] <= b.isoformat().replace("+00:00", "Z"))
+                self.assertNotIn("id", e)
+            self.assertEqual({e["currency"] for e in c["events"]} - set(c["currencies"]), set())
+
     def test_evidence_has_no_prices_and_economy_is_sourced(self):
         b = self.files.get("backtest", {})
         if b.get("buckets"):

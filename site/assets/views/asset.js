@@ -1,4 +1,5 @@
 import { load } from "../data.js";
+import { goldWidget } from "../calfmt.js";
 import { esc, fmtDate, num, sgn, cls, moon, dbar, biasChip, COMP, COMP_COLOR, CLASS } from "../ui.js";
 import { lineChart } from "../charts.js";
 import { srcLine, wallsCard, wireWalls, gauge, WALL_NAME, WALL_FOR, EXPLAIN } from "./shared.js";
@@ -32,7 +33,7 @@ export async function render(main, key, { scores: sc, meta, sub }) {
   const a = sc.assets[key];
   if (!a) { main.innerHTML = `<p class="crumbs"><a href="#/">← Overview</a></p><h1>Unknown asset</h1><p class="muted">No scorecard called “${esc(key)}”.</p>`; return "Not found"; }
   const name = a.display;
-  const [cot, hist, macro, sent] = await Promise.all([load("cot"), load("score_history"), load("macro"), load("sentiment")]);
+  const [cot, hist, macro, sent, cal] = await Promise.all([load("cot"), load("score_history"), load("macro"), load("sentiment"), key === "XAUUSD" ? load("calendar").catch(() => null) : null]);
   const comps = Object.entries(a.components);
 
   main.innerHTML = `
@@ -52,6 +53,7 @@ export async function render(main, key, { scores: sc, meta, sub }) {
     <div class="gauge-l" style="margin-top:4px"><span>−10 bearish</span><span>0</span><span>+10 bullish</span></div>
     <div class="flags">${a.flags.map((f) => `<span class="chip ${/terms_risk|derived/.test(f) ? "warn" : "gold"}">${esc(f.replace(/^uses_terms_risk_source\(.*?\):\s*/, "Derived-only inputs: "))}</span>`).join("")}</div>
   </section>
+  ${key === "XAUUSD" ? `<div style="margin-top:14px">${goldWidget(cal)}</div>` : ""}
 
   <div class="tabs" role="tablist" aria-label="Asset sections">${TABS.map(([id, l]) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}" aria-selected="false" tabindex="-1">${l}</button>`).join("")}</div>
 

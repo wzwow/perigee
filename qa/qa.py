@@ -36,7 +36,8 @@ def main():
         # ---- discover routes
         go("")
         routes = ["#/", "#/macro", "#/sentiment", "#/method"] + [h for h in {a.get_attribute("href") for a in pg.query_selector_all("a[href^='#/']")} if h not in ("#/",)]
-        extra = [h for h in ("#/cot", "#/scanner", "#/evidence", "#/economy", "#/economy/growth", "#/economy/inflation", "#/asset/XAUUSD/history", "#/asset/XAUUSD/positioning", "#/asset/XAUUSD/drivers", "#/asset/XAUUSD/evidence") if h not in routes]
+        EXTRA_ALL = ("#/calendar", "#/cot", "#/scanner", "#/evidence", "#/economy", "#/economy/growth", "#/economy/inflation", "#/asset/XAUUSD/history", "#/asset/XAUUSD/positioning", "#/asset/XAUUSD/drivers", "#/asset/XAUUSD/evidence")
+        extra = [h for h in EXTRA_ALL if h not in routes]
         # asset routes from scores
         keys = pg.evaluate("fetch('data/scores.json').then(r=>r.json()).then(j=>Object.keys(j.assets))")
         routes = list(dict.fromkeys(routes + [f"#/asset/{k}" for k in keys] + extra))
@@ -55,9 +56,9 @@ def main():
             if "Research tool" not in pg.inner_text(".disc-bar") or "Not financial advice" not in pg.inner_text("footer"): problems.append(f"[{r}] disclaimer missing")
             if "Couldn’t load" in pg.inner_text("main"): problems.append(f"[{r}] error panel shown")
         # ---- interactions on each route (only the representative asset routes in full; all assets get a light pass)
-        full = ["#/", "#/macro", "#/sentiment", "#/method", "#/asset/XAUUSD", "#/asset/EURUSD", "#/asset/SPX", "#/asset/US10Y", "#/asset/WTI"] + extra
+        full = ["#/", "#/macro", "#/sentiment", "#/method", "#/asset/XAUUSD", "#/asset/EURUSD", "#/asset/SPX", "#/asset/US10Y", "#/asset/WTI"] + list(EXTRA_ALL)
         for r in full:
-            if r in extra and r not in routes: continue
+            if r not in routes: continue
             go(r if r != "#/" else "")
             pg.reload() if False else None
             sel = "main button, main select, main input[type=checkbox], main input[type=range], main summary"

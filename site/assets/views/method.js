@@ -42,7 +42,7 @@ export async function render(main, _a, { scores: sc, meta }) {
       <li>The history charts are <b>reconstructed</b>: each day uses only data that had been published by then (COT lagged to its release, macro to typical publication delays). They are not a record of what the dashboard showed at the time.</li>
       <li>Macro series are today’s revised values, so past macro scores have mild hindsight. A live, append-only log starts from the first scheduled run.</li>
       <li>Gold, silver and oil use front-month futures, which jump when contracts roll. Spot gold has no free source.</li>
-      <li>Not covered yet: Japan and Swiss inflation (the free OECD series is stale), 2-year differentials outside the US, retail sentiment, live option flow and an economic calendar.</li>
+      <li>Not covered yet: Japan and Swiss inflation (the free OECD series is stale), 2-year differentials outside the US, retail sentiment, and live option flow. The economic calendar is a rolling two-week view whose forecasts are unverified.</li>
       <li>The <a href="#/evidence">Evidence page</a> shows how scores lined up with later price moves in the reconstructed history. It is in-sample and not a profitability test. Perigee is a way to see macro context at a glance, not a signal service.</li>
     </ul>
   </div>

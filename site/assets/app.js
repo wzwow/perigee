@@ -11,8 +11,9 @@ const routes = {
   cot: () => import("./views/cot.js"),
   economy: () => import("./views/economy.js"),
   evidence: () => import("./views/evidence.js"),
+  calendar: () => import("./views/calendar.js"),
 };
-const TITLES = { overview: "Overview", asset: "Asset", macro: "Macro", sentiment: "Sentiment", method: "Method", scanner: "Scanner", cot: "COT positioning", economy: "Economy", evidence: "Evidence" };
+const TITLES = { overview: "Overview", asset: "Asset", macro: "Macro", sentiment: "Sentiment", method: "Method", scanner: "Scanner", cot: "COT positioning", economy: "Economy", evidence: "Evidence", calendar: "Calendar" };
 const main = document.getElementById("main");
 
 function parse() {

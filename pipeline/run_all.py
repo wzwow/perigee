@@ -1,12 +1,12 @@
 """Run every fetcher and print a summary table:  python -m pipeline.run_all [--only cot,fred,...] [--score]
 --score additionally runs the scoring step (python -m scoring.run) after a full fetch."""
 import sys, time, traceback
-from . import cot, aaii, cboe, fred, policy_rates, gpr, prices, options_chain, national_macro
+from . import cot, aaii, cboe, fred, policy_rates, gpr, prices, options_chain, national_macro, econ_calendar
 from .common import last_value, failed, write_record, DATA
 import json
 
 MODULES = {"cot": cot, "aaii": aaii, "cboe": cboe, "policy": policy_rates, "gpr": gpr,
-           "prices": prices, "options": options_chain, "fred": fred, "national": national_macro}
+           "prices": prices, "options": options_chain, "fred": fred, "national": national_macro, "calendar": econ_calendar}
 
 
 def main(argv):
