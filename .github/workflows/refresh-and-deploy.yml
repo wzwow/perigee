@@ -1,0 +1,90 @@
+name: Refresh data, score, deploy Pages
+
+# Weekdays, UTC (Singapore = UTC+8): ~09:17, 15:17, 21:17, 05:17 SGT. The 21:17 UTC run follows the Friday COT release (19:30 UTC) and the US close.
+on:
+  schedule:
+    - cron: "17 1,7,13,21 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", "sitegen/**", "scoring/**", "pipeline/**", ".github/workflows/**", "requirements.txt"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # Raw data never goes into git. The runner keeps a private cache so (a) a source that fails today falls back to the
+      # last good file (flagged "delayed") and (b) the slow Cboe per-day backfill only runs once.
+      - name: Restore data cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: perigee-data-${{ github.run_id }}
+          restore-keys: perigee-data-
+
+      - name: Fetch every source, then score
+        env:
+          CBOE_BACKFILL_DAYS: ${{ steps.restore.outputs.cache-matched-key == '' && '2600' || '12' }}
+        run: |
+          python -m pipeline.run_all --score 2>&1 | tee run.log
+          test -f data/scores.json
+
+      - name: Per-source result summary
+        if: always()
+        run: python -m sitegen.ci_summary >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Build the site data (sanitised, publishable subset only)
+        run: python -m sitegen.export
+
+      - name: Publishing-policy gate (no AAII, no raw Yahoo/Cboe in site/data)
+        run: python -m unittest discover -s tests -p "test_sitegen.py" -v
+
+      # AAII (members' data) is never cached; everything else under data/ is.
+      - name: Drop restricted data before caching
+        if: always()
+        run: rm -rf data/restricted
+
+      - name: Save data cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: perigee-data-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+
+      - name: Upload site/ only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
