@@ -1,0 +1,101 @@
+"""Publishing-policy guard: what is in site/data/ is what the public site may show."""
+import json, re, unittest
+from pathlib import Path
+
+SD = Path(__file__).resolve().parent.parent / "site" / "data"
+
+
+def walk(o, path=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from walk(v, f"{path}.{k}")
+    elif isinstance(o, list):
+        for i, v in enumerate(o[:3]):
+            yield from walk(v, f"{path}[]")
+    else:
+        yield path, o
+
+
+class SiteDataPolicy(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.files = {p.stem: json.loads(p.read_text()) for p in SD.glob("*.json")}
+
+    def test_expected_files(self):
+        for n in ("scores", "score_history", "cot", "macro", "sentiment", "sources", "manifest", "meta"):
+            self.assertIn(n, self.files)
+
+    def test_no_aaii_values_or_restricted(self):
+        blob = {k: json.dumps(v) for k, v in self.files.items() if k not in ("sources", "manifest")}
+        for k, s in blob.items():
+            self.assertNotIn("aaii_score", s, k)
+            self.assertNotIn("bull_bear", s.lower(), k)
+            self.assertNotIn("restricted", s, k)
+
+    def test_no_raw_yahoo_prices(self):
+        s = json.dumps(self.files["scores"])
+        for bad in ('"close"', '"sma50"', '"sma200"', '"underlying_price"'):
+            self.assertNotIn(bad, s)
+        self.assertNotIn("underlying_price", json.dumps(self.files["sentiment"]))
+        for t in ("GLD", "SPY", "QQQ"):  # only top-5 walls per side, no full chain
+            w = self.files["sentiment"]["walls"][t]
+            for scope in ("nearest", "all_expiries"):
+                self.assertLessEqual(len(w[scope]["call_walls"]), 5)
+                self.assertLessEqual(len(w[scope]["put_walls"]), 5)
+            self.assertIn("snapshot_date", w)
+
+    def test_cboe_derived_only(self):
+        for k, p in self.files["sentiment"]["putcall"].items():
+            self.assertEqual(set(p["pct_hist"]), {"d", "v"})
+            self.assertTrue(all(0 <= x <= 100 for x in p["pct_hist"]["v"] if x is not None))
+            self.assertNotIn("values", p)
+
+    def test_ice_credit_no_history(self):
+        for c in self.files["macro"]["credit"].values():
+            self.assertNotIn("d", c)
+            self.assertFalse(c["history_published"])
+
+    def test_every_series_has_source_and_asof(self):
+        def metas(o):
+            if isinstance(o, dict):
+                if "source_url" in o and "series_id" in o:
+                    yield o
+                for v in o.values():
+                    yield from metas(v)
+            elif isinstance(o, list):
+                for v in o:
+                    yield from metas(v)
+        n = 0
+        for name in ("cot", "macro", "sentiment"):
+            for m in metas(self.files[name]):
+                n += 1
+                self.assertTrue(m["source_url"].startswith("http"), m["series_id"])
+                self.assertTrue(m["fetched_at"].endswith("Z"), m["series_id"])
+                self.assertIsNotNone(m["source_asof"], m["series_id"])
+        self.assertGreater(n, 40)
+
+    def test_scores_carry_sources_and_disclaimer(self):
+        sc = self.files["scores"]
+        self.assertIn("not investment advice", sc["disclaimer"].lower())
+        for k, a in sc["assets"].items():
+            self.assertIn("display", a)
+            for c in a["components"].values():
+                self.assertTrue(c["sources"], k)
+                self.assertRegex(c["as_of"], r"^\d{4}-\d\d-\d\d$")
+
+    def test_missing_macro_marked_not_filled(self):
+        h = self.files["macro"]["heat"]
+        for c in ("JP", "CA"):
+            self.assertEqual(h[c]["inflation"]["status"], "missing")
+            self.assertEqual(h[c]["growth"]["status"], "missing")
+            self.assertNotIn("v", h[c]["inflation"])
+
+    def test_valid_json_numbers(self):
+        for k, v in self.files.items():
+            for p, x in walk(v):
+                if isinstance(x, float):
+                    self.assertTrue(x == x and abs(x) != float("inf"), (k, p))
+
+
+if __name__ == "__main__":
+    unittest.main()

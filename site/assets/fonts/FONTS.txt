@@ -1,0 +1,2 @@
+Self-hosted Latin subsets (SIL Open Font License 1.1):
+- Instrument Sans (Instrument), Instrument Serif (Instrument), DM Mono (Colophon Foundry) - via Google Fonts.

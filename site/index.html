@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perigee — macro bias, in plain view</title>
+<meta name="description" content="Perigee: transparent, free-data macro and sentiment scorecards for FX, gold, oil, indices and yields. Research tool, not financial advice.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e16">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/InstrumentSerif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="disc-bar" role="note"><strong>Research tool — not financial advice.</strong> Scores are a transparent heuristic built from free public data and can be wrong, late or incomplete.</div>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#/" aria-label="Perigee home">
+      <span class="brand-moon" id="brandMoon" aria-hidden="true"></span>
+      <span class="brand-name">Perigee</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="overview">Overview</a>
+      <a href="#/macro" data-nav="macro">Macro</a>
+      <a href="#/sentiment" data-nav="sentiment">Sentiment</a>
+      <a href="#/method" data-nav="method">Method</a>
+    </nav>
+    <div class="fresh" id="fresh" aria-live="polite">Loading…</div>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1"><p class="muted">Loading data…</p></main>
+<footer class="foot">
+  <div class="wrap">
+    <p><strong>Not financial advice.</strong> Perigee is an independent research dashboard. Nothing here is a recommendation to buy or sell anything. Data comes from free public sources, may be delayed or revised, and some inputs are unavailable (marked clearly). Past scores are a reconstruction and do not predict returns.</p>
+    <p class="muted small" id="footMeta"></p>
+    <p class="muted small"><a href="https://github.com/wzwow/perigee" target="_blank" rel="noopener noreferrer">Source code &amp; method on GitHub</a></p>
+  </div>
+</footer>
+<script type="module" src="assets/app.js"></script>
+<noscript><p class="wrap">Perigee needs JavaScript to draw the charts and scorecards.</p></noscript>
+</body>
+</html>

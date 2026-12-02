@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.whl
+
+# All fetched / generated data stays OUT of git (raw Yahoo + Cboe are not redistributable; AAII is members' data).
+# The GitHub Actions workflow rebuilds data/ on the runner and deploys site/ as a Pages artifact.
+data/
+site/data/
+docs/LAST_RUN.txt
+
+# local previews, secrets
+preview/
+.env
+.env.*
+*.pem
+*.key
