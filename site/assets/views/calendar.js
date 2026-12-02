@@ -48,7 +48,7 @@ export async function render(main) {
       if (day !== lastDay) { lastDay = day; html += `<tr class="day"${day === today ? ' id="today-row"' : ""}><th colspan="8" scope="colgroup">${esc(sgtDayLabel(e.time))}${day === today ? ' <span class="chip gold">Today</span>' : ""}</th></tr>`; }
       const past = new Date(e.time).getTime() < now;
       const blank = '<span class="sr-only">not published</span>';
-      const rev = e.revisedPrevious != null && e.revisedPrevious !== e.previous ? ` <span class="faint small" title="The provider reports the previous reading was revised to this value">${e.previous != null ? "revised to " : "(revised) "}${e.previous != null ? esc(fmtVal(e.revisedPrevious, e)) : ""}</span>` : "";
+      const rev = e.revisedPrevious != null && e.revisedPrevious !== e.previous ? `<br><span class="faint small" title="The provider reports the previous reading was revised to this value">${e.previous != null ? "revised to " : "(revised) "}${e.previous != null ? esc(fmtVal(e.revisedPrevious, e)) : ""}</span>` : "";
       const prevCell = e.previous != null ? esc(fmtVal(e.previous, e)) : e.revisedPrevious != null ? esc(fmtVal(e.revisedPrevious, e)) : blank;
       html += `<tr class="${e.gold ? "gold-row" : ""}${past ? " past" : ""}">
         <td class="num nowrap">${isExact(e) ? esc(sgtTime(e.time)) : '<span class="muted" title="Provider gives no exact time">time tbc</span>'}</td>
