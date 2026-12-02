@@ -1,7 +1,7 @@
 """G7 heatmap inputs from national/regional statistical agencies (keyless):
  * Eurostat SDMX-CSV: HICP y/y, unemployment (SA), real GDP q/q for DE, FR, IT and euro area.
  * ONS 'generator' CSV (UK CPI y/y, unemployment 16+, GDP q/q) -- the old api.ons.gov.uk was retired 2024-11-25.
- Not covered keylessly from this box: Japan (e-Stat needs free appId), Canada (StatCan blocks scripted access with a bot check),
+ * OECD SDMX API (keyless): Japan, Canada, Australia, New Zealand, Switzerland unemployment / CPI y/y / GDP q/q.
  US comes from FRED (fred.py)."""
 import csv, io
 from .common import get, record, failed, write_record
@@ -20,8 +20,57 @@ ONS = {
 }
 
 
-def run():
+OECD = "https://sdmx.oecd.org/public/rest/data"
+OECD_GEOS = {"JP": ("JPN", "Japan"), "CA": ("CAN", "Canada"), "AU": ("AUS", "Australia"), "NZ": ("NZL", "New Zealand"), "CH": ("CHE", "Switzerland")}
+OECD_DS = {   # label, flow, key template ({c}=ISO3, {f}=freq), freqs tried
+    "unemployment": ("unemployment rate % (SA, 15+, OECD LFS)", "OECD.SDD.TPS,DSD_LFS@DF_IALFS_UNE_M,1.0", "{c}.UNE_LF_M.PT_LF_SUB..Y._T.Y_GE15..", ("M", "Q")),
+    "cpi_yoy": ("CPI inflation % y/y (OECD)", "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0", "{c}.{f}.N.CPI.PA._T.N.GY", ("M", "Q")),
+    "gdp_qoq": ("real GDP growth % q/q (SA, OECD)", "OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,1.1", "Q..{c}...B1GQ.......", ("Q",)),
+}
+
+
+def _oecd_rows(flow, key):
+    url = f"{OECD}/{flow}/{key}"
+    t = get(url, params={"startPeriod": "2000"}, headers={"Accept": "application/vnd.sdmx.data+csv"}, timeout=90).text
+    return url, list(csv.DictReader(io.StringIO(t)))
+
+
+def run_oecd():
+    """OECD SDMX (keyless, open): JP/CA/AU/NZ/CH jobs, inflation, growth. Picks the monthly series if present, else quarterly;
+    a stale series is stored as-is (status delayed) and the scoring/UI age limits drop it -- never filled."""
     res = []
+    for ds, (label, flow, key, freqs) in OECD_DS.items():
+        for g2, (g3, gname) in OECD_GEOS.items():
+            sid = f"oecd_{ds}_{g2}"
+            best, url = None, ""
+            try:
+                err = None
+                for f in freqs:
+                    try:
+                        url, rows = _oecd_rows(flow, key.format(c=g3, f=f))
+                    except Exception as e:  # noqa: BLE001  (e.g. 404 when a country has no series at that frequency)
+                        err = e
+                        continue
+                    rows = [r for r in rows if r.get("OBS_VALUE") and (ds != "gdp_qoq" or (r.get("TRANSFORMATION") == "G1" and r.get("ADJUSTMENT") == "Y" and r.get("REF_AREA") == g3))
+                            and (ds == "gdp_qoq" or r.get("FREQ", f) == f)]
+                    vals = sorted({r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in rows if len(r["TIME_PERIOD"]) > 4}.items())
+                    if vals and (best is None or vals[-1][0].replace("Q", "-") > best[0][-1][0].replace("Q", "-").replace("--", "-")):
+                        best = (vals, f)
+                if not best:
+                    raise err or ValueError("no observations returned")
+                vals, f = best
+                out = [{"date": d, "value": v} for d, v in vals]
+                rec = record(sid, f"{gname} {label}", out, "OECD SDMX API", url, source_asof=out[-1]["date"],
+                             max_age_days=130 if f == "Q" else 75, extra={"freq": f},
+                             notes="OECD data, free reuse with attribution (OECD terms; most datasets CC BY 4.0).")
+            except Exception as e:  # noqa: BLE001
+                rec = failed(sid, f"{gname} {label}", "OECD SDMX API", url or OECD, e)
+            write_record(rec, "national"); res.append(rec)
+    return res
+
+
+def run():
+    res = run_oecd()
     for ds, (flow, key, label) in DS.items():
         for g, gname in GEOS.items():
             sid = f"eurostat_{ds}_{g}"

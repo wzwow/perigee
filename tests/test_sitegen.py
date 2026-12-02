@@ -85,10 +85,14 @@ class SiteDataPolicy(unittest.TestCase):
 
     def test_missing_macro_marked_not_filled(self):
         h = self.files["macro"]["heat"]
-        for c in ("JP", "CA"):
-            self.assertEqual(h[c]["inflation"]["status"], "missing")
-            self.assertEqual(h[c]["growth"]["status"], "missing")
-            self.assertNotIn("v", h[c]["inflation"])
+        # Japan CPI: the free OECD series ends in 2021 -> must be shown as missing, never filled
+        self.assertEqual(h["JP"]["inflation"]["status"], "missing")
+        self.assertIn("stale", h["JP"]["inflation"]["reason"])
+        self.assertNotIn("v", h["JP"]["inflation"])
+        for c, cell in h.items():           # every non-missing cell carries a source + as-of
+            for k in ("jobs", "inflation", "growth"):
+                if cell[k]["status"] != "missing":
+                    self.assertTrue(cell[k]["src"] and cell[k]["asof"], (c, k))
 
     def test_valid_json_numbers(self):
         for k, v in self.files.items():

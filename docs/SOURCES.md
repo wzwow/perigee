@@ -23,3 +23,5 @@ If a refresh fails but an earlier good fetch exists, the old values are kept and
 ## Not implemented (research only) — see report
 * Retail sentiment (Myfxbook outlook API needs the user's own free account login; IG needs API key + login; Dukascopy SWFX offers an embeddable widget only — its JForex API terms forbid redistribution/database building).
 * Economic calendar (+consensus): no clearly-licensed free consensus source; ForexFactory-style JSON (`nfs.faireconomy.media/ff_calendar_thisweek.json`) works but has no actuals and no redistribution licence; `biquote.io/api/calendar` (keyless, with actual/forecast/previous) responded, terms page permits product use but forecast provenance is not stated.
+
+| OECD | OECD SDMX API `https://sdmx.oecd.org/public/rest/data/` (flows DF_IALFS_UNE_M, DF_PRICES_ALL, DF_QNA_EXPENDITURE_GROWTH_OECD), header `Accept: application/vnd.sdmx.data+csv` | Monthly / quarterly | No | Free reuse with attribution (OECD terms) | Works from runner and local; JP CPI stale (2021), CH CPI to 2025-12 |

@@ -30,7 +30,7 @@ Notation: `clip(x)` = clip to ±10. `pct` = percentile rank (0–100) of the lat
 * *Jobs*: unemployment `−(u_t − u_{t−6m})`; US also payrolls 3-month annualised growth. z vs trailing 10y (≥3y).
 * *Inflation* (hawkish = positive): 3-month change of y/y inflation (US: headline and core CPI from index; EA21 HICP, UK CPI y/y).
 * *Growth*: latest q/q GDP growth vs trailing 10y quarterly (US: SAAR %, EA21, UK q/q).
-Country macro = mean of available sub-indices (≥1). Pair macro = `clip(macro_base − macro_quote)`; the component's weight is multiplied by `min(#sub-indices of the two countries)/3`, so a thin series counts less. Indicators older than 150 days (monthly) / 240 days (quarterly) since period end are dropped. Available: **USD, EUR (EA21), GBP full (3/3)**; **JPY, CAD jobs only (1/3)** via OECD mirrors on FRED; **AUD, NZD, CHF: none** → macro missing for any pair containing them. For WTI, indices, US10Y the US index is used (growth proxy).
+Country macro = mean of available sub-indices (≥1). Pair macro = `clip(macro_base − macro_quote)`; the component's weight is multiplied by `min(#sub-indices of the two countries)/3`, so a thin series counts less. Indicators older than 150 days (monthly) / 240 days (quarterly) since period end are dropped. Available: **USD, EUR (EA21), GBP full (3/3)**; **JPY, CAD, AUD, NZD, CHF** from the OECD SDMX API (jobs, CPI y/y, GDP q/q; the monthly series is used where it exists, otherwise quarterly with a quarterly transform: 2-quarter unemployment change, 1-quarter CPI change, window 40/min 12). Series that are too old are dropped by the same age limits (Japan CPI ends in 2021, so Japan runs on 2/3; Swiss CPI ends 2025-12 and drops out when older than 150 days). For WTI, indices, US10Y the US index is used (growth proxy).
 
 **Sentiment**
 * *Gold/silver*: Caldara-Iacoviello daily GPR, 30d MA, 3y percentile → `(pct − 50)/5` (high geopolitical risk = bullish).
@@ -82,4 +82,4 @@ A component that is not available on a day — no data file, too little history,
 * Cboe put/call has a hole 2019-10-04…2019-10-21 (percentile windows tolerate it, nothing is filled). SPX P/C definition changed (SPX+SPXW → +SPXO) — not used in scores.
 * EUR macro uses Eurostat's current EA21 aggregate for all years (composition-adjusted back-series).
 * The weights/thresholds are untuned heuristics; backtest before relying on them. COT "contrarian at extremes" is flagged, not scored.
-* Gaps: AUD/NZD/CHF macro, JPY/CAD macro (jobs only), 2Y differentials, retail sentiment, put/call walls and net options flow (not in v1 scores).
+* Gaps: Japan/Swiss inflation (stale free series), 2Y differentials, retail sentiment, put/call walls and net options flow (not in v1 scores).

@@ -11,7 +11,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 # Conservative publication lags (days after the END of the reference period / after the observation date).
 LAG = {"cot": 4, "price": 0, "fred_daily": 1, "cboe": 0, "gpr": 1, "aaii": 1, "policy": 0,
        "us_jobs": 10, "us_cpi": 20, "us_gdp": 35, "ea_unemp": 35, "ea_cpi": 20, "ea_gdp": 45,
-       "uk_unemp": 50, "uk_cpi": 20, "uk_gdp": 50, "oecd_mirror": 60}
+       "uk_unemp": 50, "uk_cpi": 20, "uk_gdp": 50, "oecd_mirror": 60, "oecd_unemp": 45, "oecd_cpi": 30, "oecd_gdp": 70}
 
 
 CUTOFF: pd.Timestamp | None = None   # test hook: pretend "today" is this date (drops anything not yet known)

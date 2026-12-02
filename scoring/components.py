@@ -202,8 +202,21 @@ MACRO_SPECS = {
     "GBP": {"jobs": [("P", "national/ons_unemployment_GB.json", "unemp", "uk_unemp")],
             "inflation": [("P", "national/ons_cpi_yoy_GB.json", "cpi_yoy", "uk_cpi")],
             "growth": [("P", "national/ons_gdp_qoq_GB.json", "gdp", "uk_gdp")]},
-    "JPY": {"jobs": [("F:M", "fred/fred_LRHUTTTTJPM156S.json", "unemp", "oecd_mirror")]},
-    "CAD": {"jobs": [("F:M", "fred/fred_LRHUTTTTCAM156S.json", "unemp", "oecd_mirror")]},
+    "JPY": {"jobs": [("P", "national/oecd_unemployment_JP.json", "unemp", "oecd_unemp")],
+            "inflation": [("P", "national/oecd_cpi_yoy_JP.json", "cpi_yoy", "oecd_cpi")],
+            "growth": [("P", "national/oecd_gdp_qoq_JP.json", "gdp", "oecd_gdp")]},
+    "CAD": {"jobs": [("P", "national/oecd_unemployment_CA.json", "unemp", "oecd_unemp")],
+            "inflation": [("P", "national/oecd_cpi_yoy_CA.json", "cpi_yoy", "oecd_cpi")],
+            "growth": [("P", "national/oecd_gdp_qoq_CA.json", "gdp", "oecd_gdp")]},
+    "AUD": {"jobs": [("P", "national/oecd_unemployment_AU.json", "unemp", "oecd_unemp")],
+            "inflation": [("P", "national/oecd_cpi_yoy_AU.json", "cpi_yoy", "oecd_cpi")],
+            "growth": [("P", "national/oecd_gdp_qoq_AU.json", "gdp", "oecd_gdp")]},
+    "NZD": {"jobs": [("P", "national/oecd_unemployment_NZ.json", "unemp", "oecd_unemp")],
+            "inflation": [("P", "national/oecd_cpi_yoy_NZ.json", "cpi_yoy", "oecd_cpi")],
+            "growth": [("P", "national/oecd_gdp_qoq_NZ.json", "gdp", "oecd_gdp")]},
+    "CHF": {"jobs": [("P", "national/oecd_unemployment_CH.json", "unemp", "oecd_unemp")],
+            "inflation": [("P", "national/oecd_cpi_yoy_CH.json", "cpi_yoy", "oecd_cpi")],
+            "growth": [("P", "national/oecd_gdp_qoq_CH.json", "gdp", "oecd_gdp")]},
 }
 
 
@@ -216,6 +229,10 @@ def _transform(kind: str, s: pd.Series) -> tuple[pd.Series, str]:
         yoy = (s / s.shift(12) - 1) * 100; return rolling_z(yoy - yoy.shift(3), 120, 36), "M"
     if kind == "cpi_yoy":
         return rolling_z(s - s.shift(3), 120, 36), "M"
+    if kind == "unemp_q":      # quarterly job series: same idea, 2 quarters = 6 months
+        x = -(s - s.shift(2)); return rolling_z(x, 40, 12), "Q"
+    if kind == "cpi_yoy_q":
+        return rolling_z(s - s.shift(1), 40, 12), "Q"
     if kind == "gdp":
         return rolling_z(s, 40, 12), "Q"
     raise ValueError(kind)
@@ -234,6 +251,8 @@ def macro_country(ccy: str, cal) -> tuple[pd.DataFrame, list, pd.Series] | None:
                      else load_values(path, "value", LAG[lagk], period=True))
             except Exception:
                 continue   # series missing/empty -> that sub-signal is simply unavailable
+            if kind in ("unemp", "cpi_yoy") and len(s.s) > 3 and s.s.index.to_series().diff().dt.days.median() > 60:
+                kind = kind + "_q"     # OECD gives some countries only quarterly -> quarterly transform
             z, fq = _transform(kind, s.s)
             sc = (MACRO_Z_K * clip(z, 2.5))
             o = pd.DataFrame({"known": s.known, "obs": s.s.index, "score": sc})

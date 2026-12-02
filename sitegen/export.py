@@ -138,7 +138,7 @@ def _cot_one(k):
 
 # ------------------------------------------------------------ macro
 COUNTRIES = [("US", "United States"), ("GB", "United Kingdom"), ("DE", "Germany"), ("FR", "France"), ("IT", "Italy"),
-             ("JP", "Japan"), ("CA", "Canada"), ("EA", "Euro area")]
+             ("JP", "Japan"), ("CA", "Canada"), ("AU", "Australia"), ("NZ", "New Zealand"), ("CH", "Switzerland"), ("EA", "Euro area")]
 
 
 def _series(kind, ctry):
@@ -159,10 +159,12 @@ def _series(kind, ctry):
         f = {"jobs": f"eurostat_unemployment_{g}", "inflation": f"eurostat_cpi_yoy_{g}", "growth": f"eurostat_gdp_qoq_{g}"}[kind]
         s = load_values(f"national/{f}.json", "value", 0, period=True)
         return s.s, J(f"national/{f}.json"), {"jobs": "%", "inflation": "% y/y (HICP)", "growth": "% q/q"}[kind], "Q" if kind == "growth" else "M"
-    if ctry in ("JP", "CA") and kind == "jobs":
-        f = f"fred_LRHUTTTT{ctry}M156S"
-        s = fred_period_end(f"fred/{f}.json", "M", 0)
-        return s.s, J(f"fred/{f}.json"), "% (OECD harmonised, via FRED)", "M"
+    if ctry in ("JP", "CA", "AU", "NZ", "CH"):
+        ds = {"jobs": "unemployment", "inflation": "cpi_yoy", "growth": "gdp_qoq"}[kind]
+        f = f"oecd_{ds}_{ctry}"
+        s = load_values(f"national/{f}.json", "value", 0, period=True)
+        fq = "Q" if len(s.s) > 3 and s.s.index.to_series().diff().dt.days.median() > 60 else "M"
+        return s.s, J(f"national/{f}.json"), {"jobs": "%", "inflation": "% y/y", "growth": "% q/q"}[kind] + " (OECD)", fq
     return None
 
 
@@ -175,13 +177,14 @@ def export_macro(cal_end):
                 res = _series(kind, code)
             except Exception as e:  # noqa: BLE001
                 res = None
+            if res is not None and (cal_end - res[0].index[-1]).days > 400:
+                heat[code][kind] = {"status": "missing", "reason": f"latest observation in the free source is {res[0].index[-1].strftime('%Y-%m')} — too stale to show (not filled)"}
+                continue
             if res is None:
-                reason = {"JP": "Japan CPI/GDP: no fresh free keyless series (FRED OECD mirror stale / e-Stat needs appId)",
-                          "CA": "Canada CPI/GDP: StatCan blocks scripted access; no free series wired"}.get(code, "source unavailable in this build (failed to refresh) — see Method › Data freshness")
-                heat[code][kind] = {"status": "missing", "reason": reason}
+                heat[code][kind] = {"status": "missing", "reason": "source unavailable in this build (failed to refresh) — see Method › Data freshness"}
                 continue
             s, rec, unit, fq = res
-            tk = {"jobs": "unemp", "inflation": "cpi_yoy", "growth": "gdp"}[kind]
+            tk = {"jobs": "unemp", "inflation": "cpi_yoy", "growth": "gdp"}[kind] + ("_q" if fq == "Q" and kind != "growth" else "")
             z, _ = C._transform(tk, s)
             n = 60 if fq == "M" else 20
             s2, z2 = s.iloc[-n:], z.reindex(s.index).iloc[-n:]
@@ -193,7 +196,8 @@ def export_macro(cal_end):
     # strength index (monthly sampled)
     cal = pd.bdate_range(START, cal_end)
     strength = {}
-    for ccy, name in (("USD", "United States"), ("EUR", "Euro area"), ("GBP", "United Kingdom"), ("JPY", "Japan"), ("CAD", "Canada")):
+    for ccy, name in (("USD", "United States"), ("EUR", "Euro area"), ("GBP", "United Kingdom"), ("JPY", "Japan"), ("CAD", "Canada"),
+                      ("AUD", "Australia"), ("NZD", "New Zealand"), ("CHF", "Switzerland")):
         r = safe(C.macro_country, ccy, cal, what=f"strength {ccy}")
         if r is None:
             continue
@@ -320,6 +324,7 @@ SOURCES = [
     {"name": "CFTC Commitments of Traders", "url": "https://publicreporting.cftc.gov/", "cadence": "Weekly (Tue data, Fri release)", "key": "No", "use": "COT component and charts", "publish": "Published as series (US public data)"},
     {"name": "BIS central bank policy rates", "url": "https://stats.bis.org/", "cadence": "Daily series", "key": "No", "use": "Rates / carry", "publish": "Published as series (free with attribution)"},
     {"name": "FRED (St. Louis Fed)", "url": "https://fred.stlouisfed.org/", "cadence": "Daily to quarterly", "key": "No (free key optional)", "use": "Yields, spreads, real yield, US macro, VIX", "publish": "Published, except ICE credit spreads (latest + percentile only)"},
+    {"name": "OECD SDMX API", "url": "https://sdmx.oecd.org/", "cadence": "Monthly / quarterly", "key": "No", "use": "JP, CA, AU, NZ, CH jobs, inflation, growth", "publish": "Published (OECD terms: free reuse with attribution)"},
     {"name": "Eurostat", "url": "https://ec.europa.eu/eurostat", "cadence": "Monthly / quarterly", "key": "No", "use": "Euro area, DE/FR/IT macro", "publish": "Published (CC BY 4.0)"},
     {"name": "UK Office for National Statistics", "url": "https://www.ons.gov.uk/", "cadence": "Monthly / quarterly", "key": "No", "use": "UK macro", "publish": "Published (OGL v3)"},
     {"name": "Caldara-Iacoviello Geopolitical Risk index", "url": "https://www.matteoiacoviello.com/gpr.htm", "cadence": "Daily / monthly", "key": "No", "use": "Gold sentiment, GPR chart", "publish": "Published with citation"},
