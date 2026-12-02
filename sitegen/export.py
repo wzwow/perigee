@@ -177,7 +177,7 @@ def export_macro(cal_end):
                 res = None
             if res is None:
                 reason = {"JP": "Japan CPI/GDP: no fresh free keyless series (FRED OECD mirror stale / e-Stat needs appId)",
-                          "CA": "Canada CPI/GDP: StatCan blocks scripted access; no free series wired"}.get(code, "no series")
+                          "CA": "Canada CPI/GDP: StatCan blocks scripted access; no free series wired"}.get(code, "source unavailable in this build (failed to refresh) — see Method › Data freshness")
                 heat[code][kind] = {"status": "missing", "reason": reason}
                 continue
             s, rec, unit, fq = res
