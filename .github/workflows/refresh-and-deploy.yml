@@ -57,7 +57,7 @@ jobs:
               r=$(curl -sS -m 25 -o /dev/null -w '%{http_code} | %{time_total}' -A "perigee-probe" "$u" 2>&1 | tail -1 || true)
               echo "| \`${u:0:110}\` | ${r:-fail} |"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Fetch every source, then score
         # Never let one slow source stall the deploy: 30 min cap; whatever finished is kept (cache) and the rest shows as missing/stale.
