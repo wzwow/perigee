@@ -36,7 +36,7 @@ SERIES = {
 
 
 def _fetch_csv(sid):
-    r = get(CSV_URL, params={"id": sid, "cosd": SINCE}, retries=4, timeout=60)
+    r = get(CSV_URL, params={"id": sid, "cosd": SINCE}, retries=2, timeout=30)
     rows = list(csv.reader(io.StringIO(r.text)))
     out = []
     for row in rows[1:]:
@@ -55,15 +55,22 @@ def _fetch_api(sid, key):
 def run():
     key = os.environ.get("FRED_API_KEY")
     res = []
+    strikes = 0   # consecutive failures: if FRED is unreachable from this network, stop early instead of stalling the whole run
     for sid, (name, age) in SERIES.items():
         url = f"https://fred.stlouisfed.org/series/{sid}"
+        if strikes >= 3:
+            rec = failed(f"fred_{sid}", name, "FRED (St. Louis Fed)", url, RuntimeError("skipped: 3 consecutive FRED failures (unreachable/throttled from this network); last good file kept if any"), extra={"fred_id": sid})
+            write_record(rec, "fred"); res.append(rec)
+            continue
         try:
             vals, upd = _fetch_api(sid, key) if key else _fetch_csv(sid)
+            strikes = 0
             rec = record(f"fred_{sid}", name, vals, "FRED (St. Louis Fed)", url,
                          source_asof=vals[-1]["date"] if vals else None, max_age_days=age,
                          extra={"fred_id": sid, "fred_last_updated": upd, "via": "api" if key else "fredgraph.csv"},
                          notes="Underlying owner may differ (BLS/BEA/OECD/ICE); check series page for copyright.")
         except Exception as e:  # noqa: BLE001
+            strikes += 1
             rec = failed(f"fred_{sid}", name, "FRED (St. Louis Fed)", url, e, extra={"fred_id": sid})
         write_record(rec, "fred"); res.append(rec)
         time.sleep(0.4)

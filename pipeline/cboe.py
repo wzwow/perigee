@@ -4,7 +4,7 @@
    (the feed behind Cboe's Daily Market Statistics page). Cached incrementally in data/cboe/_pc_daily_cache.json.
    Default backfill CBOE_BACKFILL_DAYS=400; set e.g. 2500 once to fill the 2019-10 -> today gap (≈1800 small requests).
  Dates in the gap that were never fetched stay absent (never interpolated)."""
-import csv, io, json, os, datetime as dt
+import time, csv, io, json, os, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 from .common import get, record, failed, write_record, DATA
 
@@ -75,16 +75,25 @@ def _update_cache():
         if d.weekday() < 5 and (ds not in have or (recent and ds not in cache["days"])):
             todo.append(ds)
         d += dt.timedelta(days=1)
+    # newest first, in chunks, with a time budget (CBOE_BUDGET_S, default 900s): a slow/throttled host can't stall the whole run;
+    # whatever is still untried is simply picked up by the next run (the cache persists).
+    todo.sort(reverse=True)
+    budget = float(os.environ.get("CBOE_BUDGET_S", "900"))
+    t0 = time.time()
     with ThreadPoolExecutor(6) as ex:
-        for ds, j in ex.map(_fetch_day, todo):
-            if j and "ratios" in j:
-                ratios = {x["name"].upper(): float(x["value"]) for x in j["ratios"] if x.get("value") not in (None, "")}
-                oi = {k: v for k, v in (j.get("SUM OF ALL PRODUCTS") or [{}, {}])[1].items() if k in ("call", "put", "total")} if j.get("SUM OF ALL PRODUCTS") else {}
-                cache["days"][ds] = {"ratios": ratios, "total_oi": oi}
-                if ds in cache["no_file"]:
-                    cache["no_file"].remove(ds)
-            elif (today - dt.date.fromisoformat(ds)).days > 4 and ds not in cache["no_file"]:
-                cache["no_file"].append(ds)
+        for i in range(0, len(todo), 60):
+            if time.time() - t0 > budget:
+                print(f"[cboe] backfill paused after {time.time()-t0:.0f}s: {len(todo)-i} days left for the next run", flush=True)
+                break
+            for ds, j in ex.map(_fetch_day, todo[i:i + 60]):
+                if j and "ratios" in j:
+                    ratios = {x["name"].upper(): float(x["value"]) for x in j["ratios"] if x.get("value") not in (None, "")}
+                    oi = {k: v for k, v in (j.get("SUM OF ALL PRODUCTS") or [{}, {}])[1].items() if k in ("call", "put", "total")} if j.get("SUM OF ALL PRODUCTS") else {}
+                    cache["days"][ds] = {"ratios": ratios, "total_oi": oi}
+                    if ds in cache["no_file"]:
+                        cache["no_file"].remove(ds)
+                elif (today - dt.date.fromisoformat(ds)).days > 4 and ds not in cache["no_file"]:
+                    cache["no_file"].append(ds)
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     CACHE.write_text(json.dumps(cache))
     return cache
