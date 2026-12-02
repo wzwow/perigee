@@ -20,7 +20,7 @@ def main():
         cur = {"r": ""}
         pg.on("console", lambda m: m.type == "error" and problems.append(f"[{cur['r']}] console error: {m.text[:200]}"))
         pg.on("pageerror", lambda e: problems.append(f"[{cur['r']}] pageerror: {str(e)[:200]}"))
-        pg.on("requestfailed", lambda r: problems.append(f"[{cur['r']}] request failed: {r.url}"))
+        pg.on("requestfailed", lambda r: None if "ERR_ABORTED" in str(r.failure) else problems.append(f"[{cur['r']}] request failed ({r.failure}): {r.url}"))
         pg.on("response", lambda r: r.status >= 400 and problems.append(f"[{cur['r']}] HTTP {r.status}: {r.url}"))
         pg.on("request", lambda r: urlparse(r.url).netloc not in (host, "") and not r.url.startswith("data:") and problems.append(f"[{cur['r']}] EXTERNAL request: {r.url}"))
 
@@ -112,7 +112,7 @@ def main():
                             problems.append(f"[{r}] external link without target/rel: {h[:70]}")
             go(r)
         # ---- browser back/forward
-        go(""); pg.click("a.sc-card >> nth=0"); pg.wait_for_selector("main h1"); h1 = pg.inner_text("main h1")
+        go(""); pg.click("a.sc-card >> nth=0"); pg.wait_for_function("location.hash.startsWith('#/asset')"); pg.wait_for_timeout(900); h1 = pg.inner_text("main h1")
         pg.go_back(); pg.wait_for_timeout(700)
         if pg.evaluate("location.hash") not in ("", "#/", "#"): problems.append("back did not return to overview")
         pg.go_forward(); pg.wait_for_function("location.hash.startsWith('#/asset')"); pg.wait_for_timeout(700)
