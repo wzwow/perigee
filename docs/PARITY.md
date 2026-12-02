@@ -28,4 +28,4 @@ and code are its own; nothing is copied. "Done" means a working feature built on
 | Geopolitical risk tracker | GPR daily 30-day average with percentile | Done | Caldara-Iacoviello |
 | Economic calendar | Explicit "Not available" panel | Missing | Forecast/previous/actual feeds are paid or login-only |
 | Learning material / tooltips | "How this is scored" on every component, Glossary on Method, chart tooltips | Done | |
-| Evidence that scores mean something | `#/evidence`: forward-return table by score bucket, per market | Extra | In-sample and says so; the result is currently weak |
+| Evidence that scores mean something | `#/evidence`: forward-return table by score bucket, per market | Extra | In-sample vs out-of-sample (2024+) and weight-tuning results labelled; the result is weak and says so (method v1.1, `docs/SCORING.md` §9) |

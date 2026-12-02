@@ -26,10 +26,10 @@ export async function render(main, _a, { scores: sc, meta }) {
     <table class="tbl" style="margin:10px 0 4px"><caption class="sr">Nominal weights by asset group</caption><thead><tr><th>Group</th><th>Nominal weights</th></tr></thead><tbody>
       <tr><td>FX majors &amp; crosses</td><td>COT 25 · Trend 30 · Rates 20 · Macro 15 · Retail 10</td></tr>
       <tr><td>Gold, silver</td><td>COT 25 · Trend 25 · Real yield 20 · USD 12 · Sentiment 8 · Retail 10</td></tr>
-      <tr><td>WTI crude</td><td>COT 25 · Trend 30 · Macro 15 · USD 15 · Sentiment 15</td></tr>
-      <tr><td>S&amp;P 500, Nasdaq-100, Dow</td><td>COT 25 · Trend 30 · Macro 20 · Sentiment 25</td></tr>
+      <tr><td>WTI crude</td><td>Macro 80 · USD 20 <span class="faint">(COT, Trend, Sentiment at 0: shown for reference)</span> · v1.0 was COT 25 · Trend 30 · Macro 15 · USD 15 · Sentiment 15</td></tr>
+      <tr><td>S&amp;P 500, Nasdaq-100, Dow</td><td>Sentiment 100 <span class="faint">(COT, Trend, Macro at 0: shown for reference; the three indices therefore share one score)</span> · v1.0 was COT 25 · Trend 30 · Macro 20 · Sentiment 25</td></tr>
       <tr><td>US 10Y yield</td><td>COT 35 · Trend 40 · Macro 25</td></tr></tbody></table>
-    <p class="small muted">Weights are judgement calls, not fitted to past returns. Treat them as a starting point.</p>
+    <p class="small muted">Version 1.0 weights were judgement calls. Version 1.1 re-weighted energy and indices using a pre-registered walk-forward test; FX, gold, silver and the 10Y kept their v1.0 weights because tuning did not beat them out of sample. Even so, no set of weights has shown a reliable edge: see the <a href="#/evidence">Evidence page</a> for in-sample and out-of-sample results, including the unflattering ones.</p>
 
     <h3>When data is missing or late</h3>
     <p>If a component has no data, or its latest reading is too old, it’s <b>dropped</b> and the remaining weights are rescaled — never filled with zero or guessed. <b>Coverage</b> shows how much of the nominal weight was available; below 60% the asset reads “Insufficient data”. <b>Agreement</b> shows how much of the available weight points the same way as the total.</p>

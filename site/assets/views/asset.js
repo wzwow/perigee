@@ -152,7 +152,9 @@ export async function render(main, key, { scores: sc, meta, sub }) {
     const p = bt?.per_asset?.[key];
     if (!p) { host.innerHTML = `<div class="unavail"><h3>No evidence for this market</h3><p>${bt?.unavailable ? "The evidence file could not be built this run." : "Forward-return statistics need a price history that we use only privately, and this market (a cross, or a yield) is not covered. See the Evidence page for what is."}</p></div>`; return; }
     host.innerHTML = `<div class="card"><div class="stats">
-      <div class="stat"><span class="k">Rank correlation, score vs next 21 days</span><span class="v">${sgn(p.rank_corr_21d, 2)}</span></div>
+      <div class="stat"><span class="k">Rank corr., next 21 days, 2018–23 (tuning window)</span><span class="v">${p.rank_corr_21d_in_sample == null ? "—" : sgn(p.rank_corr_21d_in_sample, 2)}</span></div>
+      <div class="stat"><span class="k">Rank corr., next 21 days, 2024 onward (held out)</span><span class="v">${p.rank_corr_21d_oos == null ? "—" : sgn(p.rank_corr_21d_oos, 2)}</span></div>
+      <div class="stat"><span class="k">Rank corr., whole history</span><span class="v">${sgn(p.rank_corr_21d, 2)}</span></div>
       <div class="stat"><span class="k">Avg 21-day move after bullish days (≥ +2)</span><span class="v">${p.mean_ret_bull_21d == null ? "—" : sgn(p.mean_ret_bull_21d, 2) + "%"}</span></div>
       <div class="stat"><span class="k">Avg 21-day move after bearish days (≤ −2)</span><span class="v">${p.mean_ret_bear_21d == null ? "—" : sgn(p.mean_ret_bear_21d, 2) + "%"}</span></div>
       <div class="stat"><span class="k">Days used</span><span class="v">${p.n.toLocaleString("en-GB")}</span></div></div>
@@ -183,7 +185,7 @@ function compCard(k, c, asOf) {
   const old = c.age_days >= 30;
   const inputs = Object.entries(c.inputs).filter(([, v]) => v != null);
   return `<article class="card comp" aria-label="${esc(COMP[k])}">
-    <div class="comp-h"><h3>${esc(COMP[k])}</h3><span class="chip">weight ${Math.round(c.effective_weight * 100)}%</span><span class="score ${cls(c.score)}">${sgn(c.score, 2)}</span></div>
+    <div class="comp-h"><h3>${esc(COMP[k])}</h3>${c.reference_only ? '<span class="chip na" title="Tuned out in v1.1: still computed and shown, but it does not move the total">reference only · weight 0%</span>' : `<span class="chip">weight ${Math.round(c.effective_weight * 100)}%</span>`}<span class="score ${cls(c.score)}">${sgn(c.score, 2)}</span></div>
     ${dbar(c.score, true)}
     <p class="note">${esc(c.note)}</p>
     ${EXPLAIN[k] ? `<details class="explain"><summary>How this is scored</summary><p>${esc(EXPLAIN[k])}</p></details>` : ""}

@@ -349,6 +349,7 @@ def main():
     sizes["sentiment"] = write("sentiment.json", export_sentiment())
     from . import extras
     sizes["economy"] = write("economy.json", safe(extras.export_economy, default={"series": {}, "missing": [], "unavailable": True}, what="economy"))
+    sizes["tuning"] = write("tuning.json", safe(extras.export_tuning, default={"unavailable": True}, what="tuning"))
     sizes["backtest"] = write("backtest.json", safe(extras.export_backtest, default={"unavailable": True}, what="evidence"))
     sizes["manifest"] = write("manifest.json", export_manifest())
     sizes["sources"] = write("sources.json", SOURCES)

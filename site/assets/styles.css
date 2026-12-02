@@ -284,3 +284,5 @@ tr.sel{background:#ffffff0a}
 .flags .chip,.chip.warn{white-space:normal}
 html{scroll-padding-top:84px}@media (max-width:760px){html{scroll-padding-top:150px}}
 .tscroll{position:relative}
+.minibars .mb.ref{opacity:.42}.scan td.ref{color:var(--faint);font-style:italic}
+.ev-note{border-left:3px solid var(--gold,#e9c46a);padding:2px 0 2px 14px}

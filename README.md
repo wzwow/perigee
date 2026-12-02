@@ -26,7 +26,7 @@ Rules: never invent/interpolate; failures are recorded (`status=error|missing`);
 .venv/bin/python -m pipeline.run_all --score          # fetch everything, then score
 .venv/bin/python -m unittest discover -s tests        # 15 tests incl. a no-look-ahead truncation test
 ```
-Method, weights, lags and caveats: `docs/SCORING.md`.
+Method, weights, lags and caveats: `docs/SCORING.md`. Weight tuning against forward returns (walk-forward, held-out 2024+; mostly negative result): `.venv/bin/python -m research.tune_weights` -> `research/tuning_results.json`, write-up in SCORING.md §9.
 
 ## Milestone 3: the site (Perigee)
 Static HTML/CSS/JS, no build step, no external requests (fonts self-hosted, charts hand-drawn SVG). It reads only same-origin JSON from `site/data/`.

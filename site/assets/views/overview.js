@@ -100,7 +100,7 @@ function card(k, a) {
     <div class="sc-head">${moon(a.total, 38)}<div><div class="nm">${esc(a.display)}</div><div class="cl">${esc(CLASS[a.class] || a.class)}${k !== a.display ? " · " + esc(k) : ""}</div></div>
       <div class="sc-score"><span class="score-md ${cls(a.total)}">${insuff ? "n/a" : sgn(a.total, 1)}</span></div></div>
     <div>${biasChip(a.bias)}</div>
-    <div class="minibars">${comps.map(([c, v]) => `<div class="mb"><span>${COMP_SHORT[c]}</span>${dbar(v.score)}</div>`).join("")}
+    <div class="minibars">${comps.map(([c, v]) => `<div class="mb${v.reference_only ? " ref" : ""}"${v.reference_only ? ' title="Weight 0% in v1.1: shown for reference, does not move the total"' : ""}><span>${COMP_SHORT[c]}</span>${dbar(v.score)}</div>`).join("")}
       ${a.missing.length ? `<div class="mb"><span>missing</span><span>${a.missing.map((m) => COMP_SHORT[m.component] || m.component).join(", ")}</span></div>` : ""}</div>
     <div class="sc-foot"><span>cov ${Math.round(a.coverage * 100)}% · agree ${Math.round(a.agreement * 100)}%</span><span title="Age of the oldest input in this score">oldest input ${oldest}d</span></div></a>`;
 }

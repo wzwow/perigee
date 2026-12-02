@@ -38,11 +38,15 @@ def current_snapshot(eng: Engine, res: dict, d: pd.Timestamp) -> dict:
         for cname, w in r["weights"].items():
             c = r["comps"].get(cname)
             if c is None or isinstance(c, Missing):
+                if w == 0:
+                    continue          # reference-only component that is also unavailable: nothing to report
                 reason = c.reason if c is not None else "not defined"
                 missing.append({"component": cname, "weight": w, "reason": reason})
                 continue
             s = c.score.get(d, np.nan)
             if pd.isna(s):
+                if w == 0:
+                    continue
                 obs = c.obs.dropna()
                 last_obs = obs.loc[:d].iloc[-1] if len(obs.loc[:d]) else None
                 why = "stale: latest usable observation older than the allowed age" if last_obs is not None else "insufficient history / no data yet"
@@ -53,7 +57,7 @@ def current_snapshot(eng: Engine, res: dict, d: pd.Timestamp) -> dict:
             comps[cname] = {
                 "score": _f(s), "weight": w, "effective_weight": _f(w * wf, 4), "as_of": _f(ob),
                 "age_days": int((d - ob).days) if pd.notna(ob) else None,
-                "inputs": _inputs_row(c, d), "note": c.note,
+                "inputs": _inputs_row(c, d), "note": c.note, "reference_only": bool(w == 0),
                 "sources": [x.asdict() for x in c.srcs],
             }
         tot, cov, agr = r["total"].get(d, np.nan), r["coverage"].get(d, np.nan), r["agreement"].get(d, np.nan)
@@ -79,7 +83,7 @@ def top_setups(assets: dict, n=10) -> list:
         strength = abs(a["total"]) * (a["agreement"] or 0)
         rows.append({"asset": name, "direction": "LONG" if a["total"] > 0 else "SHORT", "total": a["total"], "bias": a["bias"],
                      "agreement": a["agreement"], "coverage": a["coverage"], "setup_strength": round(strength, 2),
-                     "drivers": sorted(((c, v["score"]) for c, v in a["components"].items()), key=lambda t: -abs(t[1]))[:3]})
+                     "drivers": sorted(((c, v["score"]) for c, v in a["components"].items() if not v.get("reference_only")), key=lambda t: -abs(t[1]))[:3]})
     rows.sort(key=lambda r: -r["setup_strength"])
     for i, r in enumerate(rows, 1):
         r["rank"] = i

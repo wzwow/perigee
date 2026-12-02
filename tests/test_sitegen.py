@@ -3,6 +3,7 @@ import json, re, unittest
 from pathlib import Path
 
 SD = Path(__file__).resolve().parent.parent / "site" / "data"
+ROOT = SD.parent.parent
 
 
 def walk(o, path=""):
@@ -14,6 +15,23 @@ def walk(o, path=""):
             yield from walk(v, f"{path}[]")
     else:
         yield path, o
+
+
+class TuningConsistency(unittest.TestCase):
+    def test_adoption_rule_and_shipped_weights(self):
+        import scoring.assets as A
+        r = json.loads((ROOT / "research" / "tuning_results.json").read_text())
+        for k, g in r["groups"].items():
+            ok = (g["gain_heldout"] >= r["adopt_min_gain"] and g["gain_walk_forward"] >= r["adopt_min_gain"]
+                  and g["eval"]["tuned"]["test"]["ic_mean"] > 0)
+            self.assertEqual(bool(g["adopt_tuned"]), ok, k)
+        for k, w in (("energy", A.W_OIL), ("indices", A.W_INDEX)):
+            g = r["groups"][k]
+            exp = g["weights"]["tuned" if r["shipped_choice"][k] == "tuned" else "original"]
+            for c, v in exp.items():
+                self.assertAlmostEqual(w[c], v, places=6, msg=(k, c))
+            self.assertAlmostEqual(sum(w.values()), 1.0, places=6)
+        self.assertEqual(r["shipped_choice"]["gold"], "original")
 
 
 class SiteDataPolicy(unittest.TestCase):
@@ -101,6 +119,11 @@ class SiteDataPolicy(unittest.TestCase):
             for bad in ('"close"', '"px"', '"price"', '"d":'):
                 self.assertNotIn(bad, blob)          # aggregates only: no dated series, no price levels
             self.assertIn("in-sample", b["kind"])
+        t = self.files.get("tuning")
+        self.assertIsNotNone(t)
+        blob = json.dumps(t)
+        for bad in ('"close"', '"px"', '"price"', '"d":', '"dates"'):
+            self.assertNotIn(bad, blob)
         for k, sr in self.files.get("economy", {}).get("series", {}).items():
             self.assertTrue(sr["meta"]["source_url"].startswith("https://"), k)
             self.assertRegex(sr["latest_date"], r"^\d{4}-\d\d-\d\d$")

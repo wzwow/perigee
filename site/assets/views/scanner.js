@@ -28,7 +28,7 @@ export async function render(main, _arg, { scores: sc }) {
 
   main.innerHTML = `
   <section aria-labelledby="t"><p class="eyebrow">Scanner · scores as of ${fmtDate(sc.as_of)}</p><h1 id="t">Every market, one sortable table</h1>
-    <p class="lede">All ${rows.length} scorecards side by side. Sort by any column, filter by group or bias, and open a row for the full breakdown. Component columns show each −10…+10 sub-score; a dash means that component does not apply or has no fresh data.</p></section>
+    <p class="lede">All ${rows.length} scorecards side by side. Sort by any column, filter by group or bias, and open a row for the full breakdown. Component columns show each −10…+10 sub-score; a dash means that component does not apply or has no fresh data, and grey italics mean its weight is 0% after the v1.1 tuning (shown for reference only).</p></section>
 
   <section class="sec" aria-labelledby="tsh">
     <div class="sec-h"><div><h2 id="tsh">Top setups</h2><p>Ranked by |score| × agreement across components. Needs |score| ≥ 2 and ≥ 60% coverage. “Long / short bias” describes the score’s direction, not a trade signal.</p></div></div>
@@ -62,7 +62,7 @@ export async function render(main, _arg, { scores: sc }) {
       && (st.bias === "all" || (st.bias === "na" ? r.total == null : st.bias === "bull" ? r.total != null && r.total >= 2 : st.bias === "bear" ? r.total != null && r.total <= -2 : r.total != null && Math.abs(r.total) < 2))
       && (!st.setupsOnly || setupSet.has(r.k)));
   };
-  const cell = (v) => (v == null ? `<td class="r faint">—</td>` : `<td class="r num ${cls(v)}">${sgn(v, 1)}</td>`);
+  const cell = (v, ref) => (v == null ? `<td class="r faint">—</td>` : `<td class="r num ${ref ? "ref" : cls(v)}"${ref ? ' title="Weight 0% in v1.1: reference only, does not move the total"' : ""}>${sgn(v, 1)}</td>`);
   const draw = () => {
     const rs = filtered().sort((x, y) => {
       if (st.key === "name" || st.key === "cls") { const c = String(x[st.key]).localeCompare(String(y[st.key])); return c * st.dir; }
@@ -73,7 +73,7 @@ export async function render(main, _arg, { scores: sc }) {
     document.getElementById("scan").innerHTML = `<thead><tr>${th("name", "Market", false)}${th("cls", "Class", false)}${th("total", "Score")}<th>Bias</th>${th("d5", "1w Δ")}${th("d20", "4w Δ")}${COMPS.map((c) => th(c, COMP_SHORT[c])).join("")}${th("cov", "Cover")}${th("agr", "Agree")}${th("old", "Oldest")}</tr></thead>
       <tbody>${rs.length ? rs.map((r) => `<tr><th scope="row" style="text-align:left"><a href="#/asset/${r.k}" class="rowlink">${st.compact ? "" : moon(r.total, 22)}<span>${esc(r.name)}</span></a></th><td class="muted small">${esc(CLASS[r.cls] || r.cls)}</td>
         <td class="r" style="min-width:104px">${r.total == null ? '<span class="chip na">n/a</span>' : `<span class="num ${cls(r.total)}">${sgn(r.total, 2)}</span>${st.compact ? "" : dbar(r.total)}`}</td><td>${biasChip(r.a.bias)}</td>
-        ${cell(r.d5)}${cell(r.d20)}${COMPS.map((c) => cell(r[c])).join("")}<td class="r num">${Math.round(r.cov * 100)}%</td><td class="r num">${Math.round(r.agr * 100)}%</td><td class="r num ${r.old >= 30 ? "age-warn" : ""}">${r.old}d</td></tr>`).join("") : `<tr><td colspan="${11 + COMPS.length}" class="muted" style="padding:18px">No market matches these filters. <button type="button" class="btn" id="clear">Clear filters</button></td></tr>`}</tbody>`;
+        ${cell(r.d5)}${cell(r.d20)}${COMPS.map((c) => cell(r[c], r.a.components[c]?.reference_only)).join("")}<td class="r num">${Math.round(r.cov * 100)}%</td><td class="r num">${Math.round(r.agr * 100)}%</td><td class="r num ${r.old >= 30 ? "age-warn" : ""}">${r.old}d</td></tr>`).join("") : `<tr><td colspan="${11 + COMPS.length}" class="muted" style="padding:18px">No market matches these filters. <button type="button" class="btn" id="clear">Clear filters</button></td></tr>`}</tbody>`;
     document.getElementById("count").textContent = `Showing ${rs.length} of ${rows.length} markets.`;
     const cl = document.getElementById("clear"); if (cl) cl.onclick = () => { Object.assign(st, { group: "all", bias: "all", q: "", setupsOnly: false }); document.getElementById("q").value = ""; document.getElementById("bias").value = "all"; document.getElementById("setups").checked = false; document.querySelectorAll("#grp button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === "all")); draw(); };
     return rs;

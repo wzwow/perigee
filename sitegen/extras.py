@@ -10,6 +10,7 @@ from scoring.inputs import DATA, load_price
 from scoring import assets as A
 
 START_ECON = "2010-01-01"
+TRAIN_END = "2023-12-31"      # last day of the tuning window (see docs/SCORING.md section 9)
 
 
 def J(p):
@@ -128,30 +129,53 @@ def export_backtest():
         rows.append(df)
         d = df.dropna(subset=["r21"])
         if len(d) > 250:
-            per[k] = {"n": int(len(d)), "rank_corr_21d": round(float(_spearman(d["score"], d["r21"])), 3),
+            di, do = d[d.index <= pd.Timestamp(TRAIN_END)], d[d.index > pd.Timestamp(TRAIN_END)]
+            per[k] = {"n": int(len(d)),
+                      "rank_corr_21d_in_sample": round(float(_spearman(di["score"], di["r21"])), 3) if len(di) > 100 else None,
+                      "rank_corr_21d_oos": round(float(_spearman(do["score"], do["r21"])), 3) if len(do) > 100 else None, "rank_corr_21d": round(float(_spearman(d["score"], d["r21"])), 3),
                       "mean_ret_bull_21d": round(float(d.loc[d.score >= 2, "r21"].mean()), 3) if (d.score >= 2).any() else None,
                       "mean_ret_bear_21d": round(float(d.loc[d.score <= -2, "r21"].mean()), 3) if (d.score <= -2).any() else None,
                       "n_bull": int((d.score >= 2).sum()), "n_bear": int((d.score <= -2).sum()), "from": d.index[0].strftime("%Y-%m-%d"), "to": d.index[-1].strftime("%Y-%m-%d")}
     if not rows:
         raise ValueError("no price history available")
     al = pd.concat(rows)
-    buckets = []
-    for name, lo, hi in BUCKETS:
-        b = al[(al.score >= lo) & (al.score < hi)]
-        row = {"bucket": name, "lo": lo if lo > -99 else None, "hi": hi if hi < 99 else None, "days": int(len(b))}
-        for hz in HORIZONS:
-            r = b[f"r{hz}"].dropna()
-            n_eff = max(1, len(r) // hz)
-            sd = float(r.std()) if len(r) > 2 else float("nan")
-            row[f"h{hz}"] = {"n": int(len(r)), "mean": round(float(r.mean()), 3) if len(r) else None, "median": round(float(r.median()), 3) if len(r) else None,
-                             "se": round(sd / np.sqrt(n_eff), 3) if len(r) > 2 else None,
-                             "up_share": round(float((r > 0).mean() * 100), 1) if len(r) else None}
-        buckets.append(row)
+
+    def bucket_table(frame):
+        out = []
+        for name, lo, hi in BUCKETS:
+            b = frame[(frame.score >= lo) & (frame.score < hi)]
+            row = {"bucket": name, "lo": lo if lo > -99 else None, "hi": hi if hi < 99 else None, "days": int(len(b))}
+            for hz in HORIZONS:
+                r = b[f"r{hz}"].dropna()
+                n_eff = max(1, len(r) // hz)
+                sd = float(r.std()) if len(r) > 2 else float("nan")
+                row[f"h{hz}"] = {"n": int(len(r)), "mean": round(float(r.mean()), 3) if len(r) else None, "median": round(float(r.median()), 3) if len(r) else None,
+                                 "se": round(sd / np.sqrt(n_eff), 3) if len(r) > 2 else None,
+                                 "up_share": round(float((r > 0).mean() * 100), 1) if len(r) else None}
+            out.append(row)
+        return out
+    cut = pd.Timestamp(TRAIN_END)
+    buckets = bucket_table(al)
+    buckets_is, buckets_oos = bucket_table(al[al.index <= cut]), bucket_table(al[al.index > cut])
+    corr_is = _spearman(al[al.index <= cut].dropna(subset=["r21"])["score"], al[al.index <= cut].dropna(subset=["r21"])["r21"])
+    corr_oos = _spearman(al[al.index > cut].dropna(subset=["r21"])["score"], al[al.index > cut].dropna(subset=["r21"])["r21"])
     d21 = al.dropna(subset=["r21"])
-    return {"kind": "in-sample, reconstructed history", "horizons": list(HORIZONS), "buckets": buckets, "per_asset": per,
+    return {"kind": "in-sample and held-out, reconstructed history", "horizons": list(HORIZONS), "buckets": buckets, "buckets_in_sample": buckets_is, "buckets_oos": buckets_oos,
+            "split": str(pd.Timestamp(TRAIN_END).date()), "pooled_rank_corr_21d_in_sample": round(float(corr_is), 3), "pooled_rank_corr_21d_oos": round(float(corr_oos), 3), "per_asset": per,
             "pooled_rank_corr_21d": round(float(_spearman(d21["score"], d21["r21"])), 3),
             "assets": sorted(per), "from": al.index.min().strftime("%Y-%m-%d"), "to": al.index.max().strftime("%Y-%m-%d"),
-            "note": ("Average forward price change after days when the score sat in each bucket, pooled over the assets listed. "
+            "note": ("Weights for energy and indices were tuned on 2018-2023 only, so 2024 onward is out of sample for them; FX, gold, silver and the 10Y use the original hand-set weights. Average forward price change after days when the score sat in each bucket, pooled over the assets listed. "
                      "Horizons are trading days (5 ≈ 1 week, 21 ≈ 1 month). Windows overlap, so the standard error is computed with n ÷ horizon effective observations "
                      "and is still optimistic. The score history is a reconstruction run with today’s rules over past data, so this is an in-sample description, "
                      "not a forecast or a trading result: no costs, no sizing, no out-of-sample test. Prices are used here only to compute these aggregates and are not published.")}
+
+
+def export_tuning():
+    """research/tuning_results.json is a committed artefact of `python -m research.tune_weights` (aggregates only: weights, rank IC,
+    hit rates, bucket means; no prices). It is copied to the site unchanged."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "research" / "tuning_results.json"
+    r = json.loads(p.read_text())
+    if "groups" not in r:
+        raise ValueError("tuning_results.json malformed")
+    return r
