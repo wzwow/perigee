@@ -31,12 +31,12 @@ def main():
             pg.wait_for_timeout(500)
 
         def overflow():
-            return pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            return pg.evaluate("document.documentElement.scrollWidth") - (390 if MOBILE else 1360)
 
         # ---- discover routes
         go("")
         routes = ["#/", "#/macro", "#/sentiment", "#/method"] + [h for h in {a.get_attribute("href") for a in pg.query_selector_all("a[href^='#/']")} if h not in ("#/",)]
-        extra = [h for h in ("#/cot", "#/scanner", "#/backtest") if h not in routes]
+        extra = [h for h in ("#/cot", "#/scanner", "#/evidence", "#/economy", "#/economy/growth", "#/economy/inflation", "#/asset/XAUUSD/history", "#/asset/XAUUSD/positioning", "#/asset/XAUUSD/drivers", "#/asset/XAUUSD/evidence") if h not in routes]
         # asset routes from scores
         keys = pg.evaluate("fetch('data/scores.json').then(r=>r.json()).then(j=>Object.keys(j.assets))")
         routes = list(dict.fromkeys(routes + [f"#/asset/{k}" for k in keys] + extra))
@@ -88,7 +88,7 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     problems.append(f"[{r}] could not click '{label}': {str(e).splitlines()[0][:120]}")
             # chart hover + keyboard
-            plots = pg.query_selector_all(".chart .plot")
+            plots = [x for x in pg.query_selector_all(".chart .plot") if x.is_visible()]
             if plots:
                 plots[0].scroll_into_view_if_needed(); bb = plots[0].bounding_box()
                 if bb:
@@ -113,9 +113,9 @@ def main():
             go(r)
         # ---- browser back/forward
         go(""); pg.click("a.sc-card >> nth=0"); pg.wait_for_selector("main h1"); h1 = pg.inner_text("main h1")
-        pg.go_back(); pg.wait_for_selector("main h1"); 
+        pg.go_back(); pg.wait_for_timeout(700)
         if pg.evaluate("location.hash") not in ("", "#/", "#"): problems.append("back did not return to overview")
-        pg.go_forward(); pg.wait_for_selector("main h1")
+        pg.go_forward(); pg.wait_for_function("location.hash.startsWith('#/asset')"); pg.wait_for_timeout(700)
         if pg.inner_text("main h1") != h1: problems.append("forward did not return to asset")
         # ---- keyboard: tab order reaches skip link, nav, then content with a visible focus ring
         go(""); pg.keyboard.press("Tab"); first = pg.evaluate("document.activeElement.className")

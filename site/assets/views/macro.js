@@ -5,7 +5,7 @@ import { srcLine, gauge } from "./shared.js";
 
 const zCol = (z, a = 0.5) => (z == null ? "transparent" : z >= 0 ? `rgba(98,214,180,${(0.1 + a * Math.min(1, z / 2.5)).toFixed(2)})` : `rgba(255,143,126,${(0.1 + a * Math.min(1, -z / 2.5)).toFixed(2)})`);
 const KINDS = [["jobs", "Jobs", "unemployment rate"], ["inflation", "Inflation", "consumer prices"], ["growth", "Growth", "real GDP"]];
-const COL = { USD: "#e9c46a", EUR: "#8fb4ff", GBP: "#c79bff", JPY: "#f58ac0", CAD: "#62d6b4" };
+const COL = { USD: "#e9c46a", EUR: "#8fb4ff", GBP: "#c79bff", JPY: "#f58ac0", CAD: "#62d6b4", CHF: "#ff9f6b", AUD: "#7fd6e8", NZD: "#aab0c4" };
 const P8 = { USD: "#e9c46a", EUR: "#8fb4ff", GBP: "#c79bff", JPY: "#f58ac0", CHF: "#ff9f6b", CAD: "#62d6b4", AUD: "#7fd6e8", NZD: "#aab0c4" };
 
 export async function render(main, _a, { scores: sc }) {
@@ -13,14 +13,14 @@ export async function render(main, _a, { scores: sc }) {
   m.strength = m.strength || {}; m.policy = m.policy || {}; m.spreads = m.spreads || {}; m.credit = m.credit || {};
   main.innerHTML = `
   <section aria-labelledby="t"><p class="eyebrow">Macro</p><h1 id="t">The economic backdrop</h1>
-    <p class="lede">Jobs, inflation and growth across the G7 where free data exists, our own momentum index, carry, and the market spreads that gold and FX watch.</p></section>
+    <p class="lede">Jobs, inflation and growth across the major economies where free data exists, our own momentum index, carry, and the market spreads that gold and FX watch.</p></section>
 
   <section class="sec" aria-labelledby="hm">
-    <div class="sec-h"><div><h2 id="hm">G7 heatmap</h2><p>Latest reading per indicator, with the recent run as a strip (oldest → newest). Colour = momentum versus the country’s own history: <b class="pos">green</b> = jobs improving / inflation accelerating / growth above norm, <b class="neg">red</b> = the opposite. Hatched = no fresh free series.</p></div></div>
-    <div class="card"><div class="tscroll" tabindex="0" role="region" aria-label="G7 macro heatmap, scrollable"><table class="heat"><thead><tr><th scope="col"></th>${KINDS.map((k) => `<th scope="col">${k[1]}</th>`).join("")}</tr></thead>
+    <div class="sec-h"><div><h2 id="hm">Country heatmap</h2><p>Latest reading per indicator, with the recent run as a strip (oldest → newest). Colour = momentum versus the country’s own history: <b class="pos">green</b> = jobs improving / inflation accelerating / growth above norm, <b class="neg">red</b> = the opposite. Hatched = no fresh free series.</p></div></div>
+    <div class="card"><div class="tscroll" tabindex="0" role="region" aria-label="Country macro heatmap, scrollable"><table class="heat"><thead><tr><th scope="col"></th>${KINDS.map((k) => `<th scope="col">${k[1]}</th>`).join("")}</tr></thead>
       <tbody>${Object.entries(m.heat).map(([c, r]) => `<tr><th scope="row" class="cty" style="color:var(--ink)">${esc(r.name)}</th>${KINDS.map(([k]) => cell(r.name, k, r[k])).join("")}</tr>`).join("")}</tbody></table></div>
       <div class="hlegend" style="margin-top:12px"><span>weaker</span><span class="ramp" aria-hidden="true">${[-2.5, -1.7, -0.8, 0, 0.8, 1.7, 2.5].map((z) => `<i style="background:${zCol(z, 0.8)}"></i>`).join("")}</span><span>stronger</span><span class="muted">· z-score of change vs own 10-year history (GDP: quarterly level vs own history)</span></div>
-      <p class="small muted" style="margin:10px 0 0">Gaps: Japan and Canada inflation/growth have no free, fresh keyless source wired (Japan’s OECD mirror on FRED is stale; Statistics Canada blocks scripted access). Australia, New Zealand and Switzerland macro is not wired at all. Missing cells are never estimated. Germany/France/Italy/euro area: Eurostat. UK: ONS. US: FRED. Hover or focus a cell for its source.</p></div>
+      <p class="small muted" style="margin:10px 0 0">Gaps: Japan’s and Switzerland’s inflation series in the free OECD feed are out of date, so those cells stay empty. Missing cells are never estimated. Germany/France/Italy/euro area: Eurostat. UK: ONS. US: FRED. Japan, Canada, Australia, New Zealand, Switzerland: OECD. Hover or focus a cell for its source.</p></div>
   </section>
 
   <section class="sec" aria-labelledby="mi">
@@ -38,11 +38,20 @@ export async function render(main, _a, { scores: sc }) {
     <div class="sec-h"><div><h2 id="sp">Market spreads</h2><p>Yield-curve, real-yield, breakeven, credit and dollar readings. US data from FRED.</p></div></div>
     <div class="grid gauto" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))" id="kp"></div>
     <div class="grid g2" style="margin-top:16px" id="spc"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="na">
+    <div class="sec-h"><div><h2 id="na">Not available</h2><p>Shown so the gaps are visible, not hidden. Nothing here is estimated or faked.</p></div></div>
+    <div class="grid g3">
+      <div class="unavail"><h3>Economic surprise index</h3><p><b>Unavailable.</b> A true surprise index compares each release with the consensus forecast, and consensus data is licensed. The momentum index above is the free substitute: it compares releases with their own history, not with expectations.</p></div>
+      <div class="unavail"><h3>Economic calendar</h3><p><b>Unavailable.</b> Release schedules with forecast and previous values come from paid or login-only feeds. The <a href="#/economy">Economy</a> page shows the realised history of the main US releases instead.</p></div>
+      <div class="unavail"><h3>2-year yield spreads outside the US</h3><p><b>Unavailable.</b> Free, daily 2-year government yields exist for the US only. Other pairs use central-bank policy-rate gaps (see carry above).</p></div>
+    </div>
   </section>`;
 
   const tryChart = (sel, mk) => { const el = main.querySelector(sel); try { lineChart(el, mk()); } catch (e) { console.warn("panel unavailable", e); el.innerHTML = `<div class="unavail"><h3>Not available this run</h3><p>The sources behind this chart are missing or failed to refresh; nothing is estimated in its place.</p></div>`; } };
   tryChart("#mchart", () => ( { title: "Macro momentum by currency", series: Object.entries(m.strength).map(([c, s]) => ({ name: `${c}${s.n_sub < 3 ? "*" : ""}`, color: COL[c], d: s.d, v: s.macro })), fmt: (v) => sgn(v, 1), zero: true, defaultRange: "5Y", yMin: -10, yMax: 10,
-    sub: "Monthly. * = fewer than three sub-indices available (JPY, CAD: jobs only).", source: "Computed by Perigee from Eurostat, ONS and FRED/OECD series. Latest observation per country shown at right." }));
+    sub: "Monthly. * = fewer than three sub-indices available (e.g. Japan and Switzerland lack fresh inflation).", source: "Computed by Perigee from Eurostat, ONS and FRED/OECD series. Latest observation per country shown at right." }));
   tryChart("#pchart", () => ( { title: "Policy rates since 2018", series: Object.entries(m.policy).map(([c, s]) => ({ name: c, color: P8[c], d: s.d, v: s.v, step: true })), fmt: (v) => num(v, 2) + "%", yFmt: (v) => v + "%", defaultRange: "5Y", source: srcLine(Object.values(m.policy)[0].meta, "BIS dataset, all currencies") }));
   carry(main.querySelector("#carry"), sc, m);
 
@@ -73,7 +82,7 @@ function strengthTable(S) {
   const last = (a) => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
   return `<div class="tscroll" tabindex="0" role="region" aria-label="Latest momentum readings"><table class="tbl"><thead><tr><th>Currency</th><th>Index</th><th class="r">Jobs</th><th class="r">Infl.</th><th class="r">Growth</th><th class="r">Subs</th><th title="Period end of the stalest sub-index feeding the latest reading">Oldest input</th></tr></thead><tbody>${Object.entries(S).sort((a, b) => last(b[1].macro) - last(a[1].macro)).map(([c, s]) => {
     const v = last(s.macro); return `<tr><th scope="row" style="text-align:left"><span style="color:${COL[c]}">●</span> ${c}</th><td style="min-width:120px"><div class="num ${cls(v)}">${sgn(v, 1)}</div>${dbar(v)}</td>${["jobs", "inflation", "growth"].map((k) => { const x = last(s[k]); return `<td class="r num ${cls(x)}">${x == null ? '<span class="muted" title="not available">n/a</span>' : sgn(x, 1)}</td>`; }).join("")}<td class="r num">${s.n_sub[s.n_sub.length - 1]}/3</td><td class="small muted">${fmtDate(s.latest_obs)}</td></tr>`;
-  }).join("")}</tbody></table></div><p class="small muted" style="margin:10px 0 0">Not covered: CHF, AUD, NZD (no free fresh series). JPY and CAD use jobs only. Sub-indices on −10…+10 (4 × z, capped).</p>`;
+  }).join("")}</tbody></table></div><p class="small muted" style="margin:10px 0 0">Japan and Switzerland have no fresh free inflation series, so their index uses the other sub-indices. Sub-indices on −10…+10 (4 × z, capped).</p>`;
 }
 
 function rateTable(P) {

@@ -3,6 +3,8 @@ import { esc, fmtDate, num, sgn, cls } from "../ui.js";
 import { lineChart } from "../charts.js";
 import { srcLine, gauge, wallsCard, wireWalls } from "./shared.js";
 
+import { WALL_T, WALL_NAME } from "./shared.js";
+
 export async function render(main) {
   const s = await load("sentiment");
   const pc = s.putcall || {}, g = s.gpr, v = s.vix, W = s.walls || {};
@@ -26,8 +28,8 @@ export async function render(main) {
   </section>
 
   <section class="sec" aria-labelledby="wl">
-    <div class="sec-h"><div><h2 id="wl">Put/call walls — GLD, SPY, QQQ</h2><p>Strikes where open interest piles up can act as price magnets or barriers. <b>This is a dated snapshot of open interest (${fmtDate((Object.values(W).find((x) => x.snapshot_date) || {}).snapshot_date)}), not a live feed</b>, and only the nearest few expiries are held. Only the top strikes are shown; the full chain isn’t republished.</p></div></div>
-    <div class="grid g3">${["GLD", "SPY", "QQQ"].map((t) => wallsCard(t, W[t], { GLD: "Gold ETF (GLD)", SPY: "S&P 500 ETF (SPY)", QQQ: "Nasdaq-100 ETF (QQQ)" }[t])).join("")}</div>
+    <div class="sec-h"><div><h2 id="wl">Put/call walls — GLD, SLV, USO, SPY, QQQ, IWM, DIA</h2><p>Strikes where open interest piles up can act as price magnets or barriers. <b>This is a dated snapshot of open interest (${fmtDate((Object.values(W).find((x) => x.snapshot_date) || {}).snapshot_date)}), not a live feed</b>, and only the nearest few expiries are held. Only the top strikes are shown; the full chain isn’t republished.</p></div></div>
+    <div class="grid g3" id="wallgrid">${WALL_T.map((t) => wallsCard(t, W[t], WALL_NAME[t])).join("")}</div>
   </section>
 
   <section class="sec" aria-labelledby="na">

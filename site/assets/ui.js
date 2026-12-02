@@ -20,7 +20,7 @@ export const ageDays = (s, ref) => Math.round((new Date((ref || new Date().toISO
 
 export const num = (x, d = 2) => (x == null || Number.isNaN(x) ? "—" : Number(x).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
 /** signed number with a real minus sign */
-export const sgn = (x, d = 2) => (x == null ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
+export const sgn = (x, d = 2) => { if (x == null) return "—"; const r = Number(Math.abs(x).toFixed(d)); return (r === 0 ? "" : x > 0 ? "+" : "−") + r.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }); };
 export const cls = (x, eps = 0.005) => (x == null ? "zero" : x > eps ? "pos" : x < -eps ? "neg" : "zero");
 export const big = (x) => (x == null ? "—" : Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + "M" : Math.abs(x) >= 1e3 ? (x / 1e3).toFixed(1) + "k" : String(Math.round(x)));
 

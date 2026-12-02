@@ -38,3 +38,10 @@ python3 -m http.server -d site 8000                   # then open http://localho
 ```
 Views: Overview (gold hero, Top Setups, all scorecards) · Asset detail (`#/asset/XAUUSD`) · Macro · Sentiment · Method.
 What may be published, and the deployment notes: `docs/PUBLISHING.md`. Policy tests: `tests/test_sitegen.py`.
+
+
+## Pages
+`#/` overview · `#/scanner` sortable table · `#/cot` positioning · `#/macro` heatmap, momentum index, carry, spreads · `#/economy` US labour/growth/inflation history · `#/sentiment` put/call, VIX, GPR, option walls · `#/evidence` score vs forward returns (in-sample) · `#/method`. See docs/PARITY.md for the feature list and what is unavailable and why.
+
+## QA
+`python qa/qa.py http://localhost:8765 [--mobile]` clicks every control and visits every route; `python qa/qa_features.py <url> [--mobile]` checks sort/filter/tabs/downloads. Both run against the live site too.

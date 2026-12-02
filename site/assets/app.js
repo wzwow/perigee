@@ -7,23 +7,27 @@ const routes = {
   macro: () => import("./views/macro.js"),
   sentiment: () => import("./views/sentiment.js"),
   method: () => import("./views/method.js"),
+  scanner: () => import("./views/scanner.js"),
+  cot: () => import("./views/cot.js"),
+  economy: () => import("./views/economy.js"),
+  evidence: () => import("./views/evidence.js"),
 };
-const TITLES = { overview: "Overview", asset: "Asset", macro: "Macro", sentiment: "Sentiment", method: "Method" };
+const TITLES = { overview: "Overview", asset: "Asset", macro: "Macro", sentiment: "Sentiment", method: "Method", scanner: "Scanner", cot: "COT positioning", economy: "Economy", evidence: "Evidence" };
 const main = document.getElementById("main");
 
 function parse() {
   const p = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const v = p[0] || "overview";
-  return routes[v] ? { view: v, arg: p[1] ? decodeURIComponent(p[1]) : null } : { view: "overview", arg: null };
+  return routes[v] ? { view: v, arg: p[1] ? decodeURIComponent(p[1]) : null, sub: p[2] || null } : { view: "overview", arg: null, sub: null };
 }
 
 let token = 0;
 async function render() {
-  const t = ++token, { view, arg } = parse();
+  const t = ++token, { view, arg, sub } = parse();
   document.querySelectorAll("[data-nav]").forEach((a) => { const on = a.dataset.nav === (view === "asset" ? "overview" : view); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   try {
     const mod = await routes[view]();
-    const shell = { scores: await load("scores"), meta: await load("meta") };
+    const shell = { scores: await load("scores"), meta: await load("meta"), sub };
     if (t !== token) return;
     main.innerHTML = "";
     const title = await mod.render(main, arg, shell);

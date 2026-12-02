@@ -14,6 +14,11 @@ SERIES = {
     "UNRATE": ("US unemployment rate %", 70), "PAYEMS": ("US nonfarm payrolls (thousands)", 70),
     "GDPC1": ("US real GDP (bn chained 2017$, SAAR)", 140), "A191RL1Q225SBEA": ("US real GDP growth q/q SAAR %", 140),
     "PCEPILFE": ("US core PCE price index", 70),
+    "PCEPI": ("US PCE price index", 70), "PPIFIS": ("US PPI final demand (index)", 70),
+    "CES0500000003": ("US average hourly earnings, all private (USD)", 70), "U6RATE": ("US U-6 underemployment rate %", 70),
+    "CIVPART": ("US labour force participation rate %", 70), "ICSA": ("US initial jobless claims (weekly, SA)", 14),
+    "JTSJOL": ("US JOLTS job openings (thousands)", 75), "RSAFS": ("US advance retail sales (USD mn, SA)", 70),
+    "INDPRO": ("US industrial production index", 70),
     # --- yields / spreads / real yields / dollar / risk
     "DGS2": ("US 2Y Treasury yield %", 7), "DGS10": ("US 10Y Treasury yield %", 7),
     "DFII10": ("US 10Y TIPS real yield % (gold driver)", 7), "T10YIE": ("US 10Y breakeven inflation %", 7),

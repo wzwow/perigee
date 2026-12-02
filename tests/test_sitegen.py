@@ -37,7 +37,7 @@ class SiteDataPolicy(unittest.TestCase):
         for bad in ('"close"', '"sma50"', '"sma200"', '"underlying_price"'):
             self.assertNotIn(bad, s)
         self.assertNotIn("underlying_price", json.dumps(self.files["sentiment"]))
-        for t in ("GLD", "SPY", "QQQ"):  # only top-5 walls per side, no full chain
+        for t in ("GLD", "SPY", "QQQ", "SLV", "USO", "IWM", "DIA"):  # only top-5 walls per side, no full chain
             w = self.files["sentiment"]["walls"][t]
             for scope in ("nearest", "all_expiries"):
                 self.assertLessEqual(len(w[scope]["call_walls"]), 5)
@@ -93,6 +93,17 @@ class SiteDataPolicy(unittest.TestCase):
             for k in ("jobs", "inflation", "growth"):
                 if cell[k]["status"] != "missing":
                     self.assertTrue(cell[k]["src"] and cell[k]["asof"], (c, k))
+
+    def test_evidence_has_no_prices_and_economy_is_sourced(self):
+        b = self.files.get("backtest", {})
+        if b.get("buckets"):
+            blob = json.dumps(b)
+            for bad in ('"close"', '"px"', '"price"', '"d":'):
+                self.assertNotIn(bad, blob)          # aggregates only: no dated series, no price levels
+            self.assertIn("in-sample", b["kind"])
+        for k, sr in self.files.get("economy", {}).get("series", {}).items():
+            self.assertTrue(sr["meta"]["source_url"].startswith("https://"), k)
+            self.assertRegex(sr["latest_date"], r"^\d{4}-\d\d-\d\d$")
 
     def test_valid_json_numbers(self):
         for k, v in self.files.items():

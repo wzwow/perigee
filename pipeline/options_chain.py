@@ -1,11 +1,11 @@
 """Options open interest by strike (for put/call walls) -- EXPERIMENTAL.
 Keyless candidates tested: Cboe delayed-quote JSON (cdn.cboe.com) -> HTTP 403 from this box; Yahoo options
-(needs cookie+crumb, unofficial, ToS-restricted). We implement Yahoo for GLD/SPY/QQQ, flagged terms_risk,
+(needs cookie+crumb, unofficial, ToS-restricted). We implement Yahoo for GLD/SPY/QQQ/SLV/USO/IWM/DIA, flagged terms_risk,
 as a stop-gap until a licensed feed (see docs/SOURCES.md). Stores raw OI by strike for the nearest expiries."""
 import datetime as dt, requests
 from .common import get, record, failed, write_record, BROWSER_UA
 
-TICKERS = ["GLD", "SPY", "QQQ"]
+TICKERS = ["GLD", "SPY", "QQQ", "SLV", "USO", "IWM", "DIA"]
 N_EXP = 6
 
 

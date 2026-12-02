@@ -59,20 +59,21 @@ export async function render(main, _arg, { scores: sc }) {
           <span><span class="nm">${esc(nm(s.asset))}</span> <span class="chip ${s.direction === "LONG" ? "bull" : "bear"}">${s.direction === "LONG" ? "▲ Long bias" : "▼ Short bias"}</span><br><span class="dr">${s.drivers.map((d) => `${COMP_SHORT[d.component] || d.component} ${sgn(d.score, 1)}`).join(" · ")}</span></span>
           <span class="sc"><span class="num ${cls(s.total)}">${sgn(s.total)}</span><br><span class="dr">agree ${Math.round(s.agreement * 100)}%</span></span></a></li>`;
       }).join("")}</ol>
-      <p class="small muted" style="margin:12px 0 0">“Long bias / short bias” describes the score’s direction, not a trade signal.</p>
+      <p class="small muted" style="margin:12px 0 0"><a href="#/scanner">Top setups as a table →</a> “Long bias / short bias” describes the score’s direction, not a trade signal.</p>
     </article>
   </div>
 
   <section class="sec" aria-labelledby="gr">
-    <div class="sec-h"><div><h2 id="gr">All markets</h2><p>${Object.keys(A).length} scorecards. Tap a card for the full component breakdown.</p></div></div>
+    <div class="sec-h"><div><h2 id="gr">All markets</h2><p>${Object.keys(A).length} scorecards. Tap a card for the full component breakdown, or <a href="#/scanner">open the sortable table</a>.</p></div></div>
     <div class="toolbar">
       <div class="seg" id="grp" role="group" aria-label="Filter by group"></div>
       <label>Sort <select id="sort"><option value="abs">Strongest bias</option><option value="bull">Most bullish</option><option value="bear">Most bearish</option><option value="name">Name</option></select></label>
+      <div class="seg" id="dens" role="group" aria-label="Card density"><button type="button" data-d="roomy" aria-pressed="true">Detailed</button><button type="button" data-d="dense" aria-pressed="false">Dense</button></div>
     </div>
     <div class="grid gauto" id="cards"></div>
   </section>
 
-  <section class="sec" aria-labelledby="cal"><div class="card flat"><h3 id="cal" style="margin-bottom:6px">Economic calendar</h3><p class="note">Not available yet: there is no free, redistributable economic-calendar feed wired in. Scores use realised macro data only (see Macro). Check an official calendar for release times.</p></div></section>`;
+  <section class="sec" aria-labelledby="cal"><div class="card flat"><h3 id="cal" style="margin-bottom:6px">Economic calendar &amp; surprise index</h3><p class="note"><span class="chip na">unavailable</span>  there is no free, redistributable economic-calendar feed wired in. Scores use realised macro data only (see Macro). Check an official calendar for release times. The <a href="#/economy">Economy page</a> charts the realised US releases.</p></div></section>`;
 
   const grp = main.querySelector("#grp"), cards = main.querySelector("#cards"), sortSel = main.querySelector("#sort");
   grp.innerHTML = GROUPS.map(([k, l]) => `<button type="button" data-g="${k}" aria-pressed="${state.group === k}">${l}</button>`).join("");
@@ -84,6 +85,7 @@ export async function render(main, _arg, { scores: sc }) {
     ks.sort(state.sort === "abs" ? (a, b) => Math.abs(t(b)) - Math.abs(t(a)) : state.sort === "bull" ? (a, b) => t(b) - t(a) : state.sort === "bear" ? (a, b) => t(a) - t(b) : (a, b) => nm(a).localeCompare(nm(b)));
     cards.innerHTML = ks.map((k) => card(k, A[k])).join("");
   };
+  main.querySelector("#dens").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cards.classList.toggle("dense", b.dataset.d === "dense"); main.querySelectorAll("#dens button").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
   grp.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.group = b.dataset.g; grp.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.g === state.group)); draw(); });
   sortSel.addEventListener("change", () => { state.sort = sortSel.value; draw(); });
   draw();

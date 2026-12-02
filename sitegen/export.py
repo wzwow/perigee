@@ -309,7 +309,7 @@ def export_sentiment():
     pcs = [("total", "Total"), ("equity", "Equity"), ("index", "Index"), ("spx", "SPX + SPXW"), ("vix", "VIX options")]
     out = {"putcall": {k: v for k, l in pcs if (v := safe(_putcall_one, k, l, what=f"put/call {k}")) is not None},
            "vix": safe(_vix, what="vix"), "gpr": safe(_gpr, what="gpr"), "walls": {}}
-    for t in ("GLD", "SPY", "QQQ"):
+    for t in ("GLD", "SPY", "QQQ", "SLV", "USO", "IWM", "DIA"):
         w = safe(_walls, t, what=f"walls {t}")
         out["walls"][t] = w if w is not None else {"status": "missing", "error": "options file unavailable"}
     return out
@@ -347,6 +347,9 @@ def main():
     sizes["cot"] = write("cot.json", export_cot())
     sizes["macro"] = write("macro.json", export_macro(end))
     sizes["sentiment"] = write("sentiment.json", export_sentiment())
+    from . import extras
+    sizes["economy"] = write("economy.json", safe(extras.export_economy, default={"series": {}, "missing": [], "unavailable": True}, what="economy"))
+    sizes["backtest"] = write("backtest.json", safe(extras.export_backtest, default={"unavailable": True}, what="evidence"))
     sizes["manifest"] = write("manifest.json", export_manifest())
     sizes["sources"] = write("sources.json", SOURCES)
     try:
@@ -355,7 +358,8 @@ def main():
         sha = ""
     write("meta.json", {"product": PRODUCT, "built_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "scores_as_of": sc["as_of"],
                         "method_version": METHOD_VERSION, "git": sha,
-                        "asset_cot": {"XAUUSD": ["GOLD"], "XAGUSD": ["SILVER"], "WTI": ["WTI"], "SPX": ["SP500"], "NDX": ["NASDAQ100"], "DJI": ["DOW"], "US10Y": ["UST10Y"]}}, compact=False)
+                        "asset_cot": {"XAUUSD": ["GOLD"], "XAGUSD": ["SILVER"], "WTI": ["WTI"], "SPX": ["SP500"], "NDX": ["NASDAQ100"], "DJI": ["DOW"], "US10Y": ["UST10Y"]},
+                        "asset_walls": {"XAUUSD": "GLD", "XAGUSD": "SLV", "WTI": "USO", "SPX": "SPY", "NDX": "QQQ", "DJI": "DIA"}}, compact=False)
     print({k: f"{v/1024:.0f} KB" for k, v in sizes.items()})
 
 

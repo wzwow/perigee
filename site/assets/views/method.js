@@ -43,9 +43,15 @@ export async function render(main, _a, { scores: sc, meta }) {
       <li>Macro series are today’s revised values, so past macro scores have mild hindsight. A live, append-only log starts from the first scheduled run.</li>
       <li>Gold, silver and oil use front-month futures, which jump when contracts roll. Spot gold has no free source.</li>
       <li>Not covered yet: Japan and Swiss inflation (the free OECD series is stale), 2-year differentials outside the US, retail sentiment, live option flow and an economic calendar.</li>
-      <li>Nothing here has been backtested for profitability. It’s a way to see macro context at a glance — not a signal service.</li>
+      <li>The <a href="#/evidence">Evidence page</a> shows how scores lined up with later price moves in the reconstructed history. It is in-sample and not a profitability test. Perigee is a way to see macro context at a glance, not a signal service.</li>
     </ul>
   </div>
+
+
+  <section class="sec" aria-labelledby="gl">
+    <div class="sec-h"><div><h2 id="gl">Glossary</h2><p>Short definitions for the terms used across the site.</p></div></div>
+    <div class="card"><dl class="kv gloss">${GLOSS.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>
+  </section>
 
   <section class="sec" aria-labelledby="ds">
     <div class="sec-h"><div><h2 id="ds">Data sources</h2><p>All free. The site only reads pre-built files from its own server — your browser never calls these APIs.</p></div></div>
@@ -62,3 +68,22 @@ export async function render(main, _a, { scores: sc, meta }) {
   <section class="sec"><div class="card flat"><h3 style="margin-bottom:6px">Credits &amp; licences</h3><p class="note">Geopolitical risk: Caldara &amp; Iacoviello (2022), “Measuring Geopolitical Risk”, <i>American Economic Review</i> 112(4). FRED® is a service of the Federal Reserve Bank of St. Louis; ICE BofA indices © ICE Data Indices, LLC (latest value and percentile only). Eurostat data © European Union (CC BY 4.0). ONS data under the Open Government Licence v3.0. BIS data free with attribution. Fonts: Instrument Sans, Instrument Serif, DM Mono (SIL OFL). Perigee is an independent project and is not affiliated with any data provider.</p></div></section>`;
   return "Method";
 }
+
+const GLOSS = [
+  ["COT (Commitments of Traders)", "A weekly CFTC report of who holds futures positions. “Non-commercial” traders are mostly speculators such as funds."],
+  ["Open interest (OI)", "The number of futures or option contracts still open. Net position as a share of open interest lets markets of different size be compared."],
+  ["Percentile", "Where today’s value sits within its own history: 90 means higher than 90% of the readings in the window (three years for positioning)."],
+  ["z-score", "How many standard deviations a value is from its own recent average. Used for the macro momentum index so different indicators are comparable."],
+  ["Policy rate", "The central bank’s main interest rate. The gap between two currencies’ policy rates is the simple carry measure used here."],
+  ["Carry", "The income from holding the higher-yielding currency against the lower-yielding one, before the exchange rate moves."],
+  ["Real yield (TIPS)", "The yield on inflation-protected US Treasuries: the interest rate after expected inflation. Gold tends to struggle when it rises."],
+  ["Breakeven inflation", "The market’s implied inflation: the nominal Treasury yield minus the TIPS yield of the same maturity."],
+  ["Yield-curve spread", "The 10-year minus 2-year (or 3-month) Treasury yield. Below zero is an inverted curve, historically a recession warning."],
+  ["OAS (credit spread)", "Option-adjusted spread: the extra yield corporate bonds pay over Treasuries. Wider spreads mean more perceived credit risk."],
+  ["Put/call ratio", "Put option volume divided by call volume. A high reading means traders are buying protection; Perigee reads it contrarian."],
+  ["Option wall", "A strike price with unusually large open interest. Dealers hedging those contracts can make such levels act like magnets or barriers."],
+  ["VIX", "The Cboe volatility index: the market’s expected 30-day swing in the S&P 500, a fear gauge."],
+  ["GPR", "The Caldara–Iacoviello Geopolitical Risk index, built from newspaper coverage of geopolitical tension."],
+  ["Coverage / agreement", "Coverage is the share of nominal weight with data. Agreement is how many of the available components point the same way as the total."],
+  ["Reconstructed history", "Past scores recomputed with today’s rules using only data that would have been published by each date. Not a live record."],
+];

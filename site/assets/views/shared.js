@@ -33,3 +33,19 @@ export function wireWalls(root, walls) {
     card.querySelector(".wb").innerHTML = ladder(w[b.dataset.s]);
   });
 }
+
+export const WALL_T = ["GLD", "SLV", "USO", "SPY", "QQQ", "IWM", "DIA"];
+export const WALL_NAME = { GLD: "Gold ETF (GLD)", SLV: "Silver ETF (SLV)", USO: "US Oil Fund (USO)", SPY: "S&P 500 ETF (SPY)", QQQ: "Nasdaq-100 ETF (QQQ)", IWM: "Russell 2000 ETF (IWM)", DIA: "Dow Jones ETF (DIA)" };
+export const WALL_FOR = { XAUUSD: "GLD", XAGUSD: "SLV", WTI: "USO", SPX: "SPY", NDX: "QQQ", DJI: "DIA" };
+
+/** plain-language recipe per component (shown under "How this is scored") */
+export const EXPLAIN = {
+  cot: "Looks at how large speculators (the CFTC’s non-commercial futures traders) are positioned, as a share of open interest. 70% of the score is where today’s net position sits within its own last three years (a percentile); 30% is how quickly it changed over the last one and four weeks. Net long is positive. Readings beyond the 95th or below the 5th percentile are flagged as crowded but not scored. For currency pairs it is the base currency minus the quote currency, with the US dollar counted as zero.",
+  trend: "40% moving-average structure (is price above its 50- and 200-day averages, and is the 50 above the 200) and 60% volatility-adjusted momentum over about 1, 3 and 6 months. Price levels are used privately and not republished.",
+  rates: "The gap between the two central banks’ policy rates (70% on the level of the gap, 30% on how it moved over six months). A positive reading means the base currency pays more. Policy rates stand in for 2-year yields, which are free only for the US.",
+  macro: "Perigee’s own momentum index. For each country it takes z-scores of how jobs, inflation and growth are changing versus their own history, then averages the ones available. A pair uses the difference between its two countries and counts for less when fewer sub-indices exist. It is not a surprise index.",
+  real_yield: "The 10-year TIPS real yield, scored on two things: its percentile versus five years and its 3-month change, both flipped so lower or falling real yields give a positive (gold-supportive) score.",
+  usd: "Minus the trend score of the US dollar index: a weakening dollar supports gold, silver and oil, a strengthening one weighs on them.",
+  sentiment: "Gold: the percentile of the geopolitical-risk index (higher risk is supportive). Indices: the average of the equity put/call percentile (read contrarian: lots of puts is bullish), VIX versus its 20-day average, and a derived-only investor-survey reading. Oil: VIX versus its 20-day average.",
+  retail: "Would be the share of retail traders who are long, read contrarian. It needs a login or paid API, so it is currently unavailable and dropped from the score.",
+};
