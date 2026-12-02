@@ -41,11 +41,18 @@ jobs:
           restore-keys: perigee-data-
 
       - name: Fetch every source, then score
+        # Never let one slow source stall the deploy: 30 min cap; whatever finished is kept (cache) and the rest shows as missing/stale.
+        timeout-minutes: 30
+        continue-on-error: true
         env:
           CBOE_BACKFILL_DAYS: ${{ steps.restore.outputs.cache-matched-key == '' && '2600' || '12' }}
-        run: |
-          python -m pipeline.run_all --score 2>&1 | tee run.log
-          test -f data/scores.json
+          CBOE_BUDGET_S: "600"
+          # optional free key (repo secret). Empty = keyless fredgraph.csv, which can be slow/blocked from datacenter IPs.
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -m pipeline.run_all --score 2>&1 | tee run.log
+
+      - name: Scores must exist to deploy
+        run: test -f data/scores.json
 
       - name: Per-source result summary
         if: always()
