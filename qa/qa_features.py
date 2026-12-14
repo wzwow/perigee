@@ -29,6 +29,81 @@ with sync_playwright() as p:
     with pg.expect_download() as d: pg.click("#csv")
     ok(d.value.suggested_filename.endswith(".csv"), "CSV download " + d.value.suggested_filename)
     pg.click("#scan tbody tr:first-child a"); pg.wait_for_selector("h1"); ok("#/asset/" in pg.url, "row link opens asset page")
+    # ---- scanner: new category, component-direction, URL state, compact memory, 1d change, flips
+    pg.goto(base + "/#/scanner"); pg.wait_for_selector("#scan tbody tr")
+    hdr = pg.eval_on_selector_all("#scan thead th", "els=>els.map(e=>e.innerText.trim())")
+    ok(any(h.lower().startswith("1d") for h in hdr), f"1d change column present {hdr[:6]}")
+    ok(pg.query_selector('#scan button[data-k="d1"]') is not None, "1d column is sortable")
+    for g, n_expect in (("fx", 21), ("metal", 2), ("oil", 1), ("idx", 3), ("yld", 1)):
+        pg.click(f'#grp button[data-g="{g}"]'); pg.wait_for_timeout(150)
+        n = len(pg.query_selector_all("#scan tbody tr")); ok(n == n_expect, f"category {g} -> {n} rows (want {n_expect})")
+        ok(f"cat={g}" in pg.url, f"category {g} written to URL ({pg.url.split('#')[1]})")
+    pg.click('#grp button[data-g="all"]')
+    pg.select_option("#bias", "bull"); pg.wait_for_timeout(150); ok("bias=bull" in pg.url, "bias written to URL")
+    pg.select_option("#bias", "all")
+    pg.fill("#q", "eur"); pg.wait_for_timeout(150); ok("q=eur" in pg.url, "search written to URL"); pg.fill("#q", "")
+    for c in ("trend", "cot", "macro", "rates", "real_yield", "usd", "sentiment"):
+        for d in ("up", "down"):
+            pg.select_option(f"#cf-{c}", d); pg.wait_for_timeout(120)
+            vals = pg.eval_on_selector_all(f"#scan tbody tr", "els=>els.length")
+            ok(f"{c}={d}" in pg.url or vals == 0, f"component filter {c} {d}: {vals} rows, URL {pg.url.split('#')[1]}")
+            pg.select_option(f"#cf-{c}", "")
+    pg.select_option("#cf-trend", "down"); pg.wait_for_timeout(150)
+    idx = hdr.index("Trend") if "Trend" in hdr else None
+    pg.select_option("#cf-trend", ""); pg.wait_for_timeout(100)
+    # shared link restores state
+    pg.goto(base + "/#/scanner?cat=fx&bias=bear&trend=down&sort=d1"); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(300)
+    ok(pg.get_attribute('#grp button[data-g="fx"]', "aria-pressed") == "true" and pg.input_value("#bias") == "bear" and pg.input_value("#cf-trend") == "down", "shared URL restores category, bias and component filter")
+    ok(pg.get_attribute('#scan th:has(button[data-k="d1"])', "aria-sort") == "descending", "shared URL restores sort by 1d")
+    nfx = len(pg.query_selector_all("#scan tbody tr")); ok(0 < nfx < 21, f"combined filters narrow FX rows -> {nfx}")
+    pg.goto(base + "/#/scanner?cat=bogus&bias=zzz"); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(200)
+    ok(len(pg.query_selector_all("#scan tbody tr")) == n0, "unknown URL values fall back to defaults")
+    # sort by 1d both ways
+    pg.click('#scan button[data-k="d1"]'); pg.wait_for_timeout(150)
+    col = lambda: [float(t.replace("−", "-").replace("+", "").split()[0]) for t in pg.eval_on_selector_all('#scan tbody tr td:nth-last-child(12)', "els=>els.map(e=>e.innerText)") if t.strip() not in ("—", "")]
+    pg.goto(base + "/#/scanner"); pg.wait_for_selector("#scan tbody tr")
+    pg.click('#scan button[data-k="d1"]'); pg.wait_for_timeout(200)
+    hs = pg.eval_on_selector_all("#scan thead th", "els=>els.map(e=>e.innerText.trim())"); j = [i for i, h in enumerate(hs) if h.lower().startswith("1d")][0]
+    get = lambda: [float(t.replace("−", "-").replace("+", "").split()[0]) for t in pg.eval_on_selector_all(f"#scan tbody tr td:nth-child({j+1})", "els=>els.map(e=>e.innerText)") if t.strip() not in ("—", "")]
+    v1 = get(); pg.click('#scan button[data-k="d1"]'); pg.wait_for_timeout(200); v2 = get()
+    ok(v1 == sorted(v1, reverse=True) and v2 == sorted(v2), f"sort by 1d change works both ways ({v1[:3]} / {v2[:3]})")
+    ok("sort=d1" in pg.url, "sort written to URL")
+    # 1d values equal history difference; flips marked
+    import json as _j, urllib.request as _u
+    _s = _j.loads(_u.urlopen(base + "/data/scores.json").read()); _h = _j.loads(_u.urlopen(base + "/data/score_history.json").read())
+    _i = _h["dates"].index(_s["as_of"]); exp = {}
+    for k, a in _s["assets"].items():
+        t = _h["assets"][k]["total"]; exp[a["display"]] = None if t[_i - 1] is None or t[_i] is None else round(t[_i] - t[_i - 1], 2)
+    pg.goto(base + "/#/scanner"); pg.wait_for_selector("#scan tbody tr")
+    rows_txt = pg.eval_on_selector_all("#scan tbody tr", "els=>els.map(e=>[e.querySelector('th').innerText.trim(), e.children[%d].innerText.trim()])" % j)
+    mism = []
+    for nm, txt in rows_txt:
+        e = exp.get(nm)
+        if e is None: mism.append((nm, txt, e)); continue
+        got = None if txt.startswith("—") else float(txt.replace("−", "-").replace("+", "").split()[0])
+        if got is None or abs(got - e) > 0.011: mism.append((nm, txt, e))
+    ok(not mism, f"1d change equals current minus previous trading day for all rows {mism[:3]}")
+    side = lambda t: "bull" if t >= 2 else "bear" if t <= -2 else "neut"
+    expflip = {a["display"] for k, a in _s["assets"].items() if _h["assets"][k]["total"][_i - 1] is not None and side(_h["assets"][k]["total"][_i]) != side(_h["assets"][k]["total"][_i - 1]) and not a["bias"].startswith("Insufficient")}
+    gotflip = set(pg.eval_on_selector_all("#scan tbody tr", "els=>els.filter(e=>e.querySelector('.flip')).map(e=>e.querySelector('th').innerText.trim())"))
+    ok(expflip == gotflip, f"bias flips marked exactly where the band changed {sorted(expflip)} vs {sorted(gotflip)}")
+    ok(pg.query_selector("#tsTable thead th:nth-child(5)").inner_text().strip().lower().startswith("1d"), "Top setups table has 1d change column")
+    # compact view: columns, URL, remembered
+    pg.click('#dens button[data-d="compact"]'); pg.wait_for_timeout(200)
+    vis = pg.eval_on_selector_all("#scan thead th", "els=>els.filter(e=>!e.hidden).map(e=>e.innerText.trim())")
+    ok(vis[0].lower() == "symbol" and any(v.lower().startswith("1d") for v in vis) and not any(v.lower().startswith("1w") for v in vis) and "COT" in [x.upper() for x in vis], f"compact shows symbol, bias, score, 1d and components: {vis}")
+    ok("view=compact" in pg.url, "compact written to URL")
+    pg.goto(base + "/#/"); pg.wait_for_selector("#cards .card"); pg.goto(base + "/#/scanner"); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(200)
+    ok(pg.query_selector("#scan.compact") is not None, "compact view remembered after leaving and returning")
+    pg.reload(); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(200); ok(pg.query_selector("#scan.compact") is not None, "compact view remembered after reload")
+    pg.click('#dens button[data-d="roomy"]'); pg.wait_for_timeout(200)
+    pg.goto(base + "/#/"); pg.goto(base + "/#/scanner"); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(200)
+    ok(pg.query_selector("#scan.compact") is None, "roomy view remembered again")
+    pg.goto(base + "/#/scanner?view=compact"); pg.wait_for_selector("#scan tbody tr"); pg.wait_for_timeout(200); ok(pg.query_selector("#scan.compact") is not None, "URL view=compact opens compact")
+    pg.evaluate("localStorage.removeItem('perigee.scanner.view')")
+    # overview calendar note
+    pg.goto(base + "/#/"); pg.wait_for_selector("#cal"); ct = pg.inner_text("section[aria-labelledby=cal]")
+    ok("unavailable" not in ct.lower() and pg.query_selector('section[aria-labelledby=cal] a[href="#/calendar"]') is not None, "overview calendar note no longer says unavailable and links to the calendar")
     # ---- asset tabs
     pg.goto(base + "/#/asset/XAUUSD"); pg.wait_for_selector(".tabs")
     for t in ["history", "positioning", "drivers", "evidence", "breakdown"]:

@@ -75,7 +75,7 @@ export async function render(main, _arg, { scores: sc }) {
     <div class="grid gauto" id="cards"></div>
   </section>
 
-  <section class="sec" aria-labelledby="cal"><div class="card flat"><h3 id="cal" style="margin-bottom:6px">Economic calendar &amp; surprise index</h3><p class="note"><span class="chip na">unavailable</span>  there is no free, redistributable economic-calendar feed wired in. Scores use realised macro data only (see Macro). Check an official calendar for release times. The <a href="#/economy">Economy page</a> charts the realised US releases.</p></div></section>`;
+  <section class="sec" aria-labelledby="cal"><div class="card flat"><h3 id="cal" style="margin-bottom:6px">Economic calendar</h3><p class="note">This week and next, in Singapore time, for the eight currencies we score, with gold-moving US releases highlighted. Forecasts are unverified: the provider doesn’t state where they come from. <a href="#/calendar">Open the calendar →</a> The <a href="#/economy">Economy page</a> charts the realised US data that feeds the macro scores.</p></div></section>`;
 
   const grp = main.querySelector("#grp"), cards = main.querySelector("#cards"), sortSel = main.querySelector("#sort");
   grp.innerHTML = GROUPS.map(([k, l]) => `<button type="button" data-g="${k}" aria-pressed="${state.group === k}">${l}</button>`).join("");

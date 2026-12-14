@@ -17,7 +17,7 @@ const TITLES = { overview: "Overview", asset: "Asset", macro: "Macro", sentiment
 const main = document.getElementById("main");
 
 function parse() {
-  const p = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const p = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean);
   const v = p[0] || "overview";
   return routes[v] ? { view: v, arg: p[1] ? decodeURIComponent(p[1]) : null, sub: p[2] || null } : { view: "overview", arg: null, sub: null };
 }

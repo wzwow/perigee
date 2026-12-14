@@ -304,3 +304,12 @@ html{scroll-padding-top:84px}@media (max-width:760px){html{scroll-padding-top:15
 .cal-up .vals{grid-column:2}
 @media(max-width:560px){.cal-up li{grid-template-columns:1fr}.cal-up .vals{grid-column:1}}
 .forecast-banner{display:block;border-radius:10px;padding:8px 12px}
+
+/* Scanner: component-direction filters, compact view, bias-flip mark */
+.compf{gap:10px 14px;margin:-4px 0 16px;justify-content:flex-start}
+.compf label{display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--mute)}
+.compf select{font:inherit;font-size:.84rem;color:var(--ink);background:var(--surf2);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.flip{color:var(--warn);font-weight:600;margin-left:3px;cursor:help}
+.nowrap{white-space:nowrap}
+.scan.compact td,.scan.compact th{padding-left:6px;padding-right:6px}
+.scan.compact .chip{padding:2px 7px;font-size:.7rem}
